@@ -234,7 +234,9 @@ export function buildLamps() {
   overheadSign(group, CROSS[1].z - CROSS[1].w / 2 - 40, m, 0.9)
   for (const c of CROSS) if (c.signals) { signals(group, c, m); junctionLights(group, c, m) }
   // ornamental lamps: both sides, staggered, every 13 m
-  for (let z = STREET.z1 - 6, i = 0; z > STREET.z0 + 10; z -= 18, i++) {
+  // the ornamental lamps end at the signalled junction: beyond it the street is plainer
+  const lampEnd = CROSS.find(c => c.signals).z
+  for (let z = STREET.z1 - 6, i = 0; z > lampEnd; z -= 18, i++) {
     const za = z - (i % 2) * 2, zb = z - 9 - (i % 2) * 2
     if (!inCross(za, 1.5)) streetLamp(group, -(ROAD_HALF + 0.55), za, -1, m)
     if (!inCross(zb, 1.5)) streetLamp(group, ROAD_HALF + 0.55, zb, 1, m)
