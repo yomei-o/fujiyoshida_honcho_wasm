@@ -47,47 +47,80 @@ function facadeTextures() {
   }
   return designs
 }
-// Street-level fronts: 4 m wide, 2.7 m tall. Glass fronts with mullions, a door, goods and
-// shelves inside (lit), a noren over the door now and then; or a ribbed roller shutter.
+// Street-level fronts: 4 m wide, 2.7 m tall. 0-3 lit shops seen through the glass (a dim warm
+// interior under a ceiling strip light, muted goods on shelves and tables, posters and
+// stickers on the glass, the sky reflected in its upper part, light aluminium frames);
+// 4-5 roller shutters (grey, faded green); 6 a house front with frosted sliding doors;
+// 7 a traditional wooden lattice front.
 function shopfrontTextures() {
   const out = []
-  for (let d = 0; d < 5; d++) {
+  for (let d = 0; d < 8; d++) {
     const t = canvasTexture(512, 346, (c, w, h) => {
-      if (d === 4) {   // shutter, closed
-        c.fillStyle = '#8d9396'; c.fillRect(0, 0, w, h)
-        for (let y = 0; y < h; y += 7) { c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, y, w, 2); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(0, y + 3, w, 1) }
-        c.fillStyle = '#3c3f41'; c.fillRect(0, 0, w, 20); c.fillRect(0, 0, 10, h); c.fillRect(w - 10, 0, 10, h)
-        for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(60,40,30,${rnd() * 0.15})`; c.fillRect(rnd() * w, h * 0.6 + rnd() * h * 0.4, 30, 4) }
+      const R = rnd
+      if (d === 4 || d === 5) {   // shutter, closed
+        c.fillStyle = d === 4 ? '#8d9396' : '#6f8a7a'; c.fillRect(0, 0, w, h)
+        for (let y = 0; y < h; y += 7) { c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(0, y, w, 2); c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(0, y + 3, w, 1) }
+        c.fillStyle = '#3c3f41'; c.fillRect(0, 0, w, 22); c.fillRect(0, 0, 10, h); c.fillRect(w - 10, 0, 10, h)
+        const g = c.createLinearGradient(0, h * 0.6, 0, h); g.addColorStop(0, 'rgba(40,30,20,0)'); g.addColorStop(1, 'rgba(40,30,20,.35)')
+        c.fillStyle = g; c.fillRect(0, 0, w, h)
+        if (R() < 0.6) { c.fillStyle = '#f2efe6'; c.fillRect(w * 0.6, h * 0.35, 70, 90); c.fillStyle = '#333'; for (let i = 0; i < 5; i++) c.fillRect(w * 0.6 + 10, h * 0.35 + 14 + i * 14, 50, 3) }   // notice
         return
       }
-      // lit interior
+      if (d === 6) {   // frosted sliding doors of a house front
+        c.fillStyle = '#c9c7bf'; c.fillRect(0, 0, w, h)
+        for (let i = 0; i < 4; i++) {
+          const x = i * w / 4
+          const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#e6e8e6'); g.addColorStop(1, '#bfc2c0')
+          c.fillStyle = g; c.fillRect(x + 10, 16, w / 4 - 20, h - 40)
+          c.fillStyle = '#9ea2a3'; c.fillRect(x, 0, 10, h); c.fillRect(x + w / 4 - 10, 0, 10, h)
+          c.fillRect(x, h * 0.5, w / 4, 6)
+        }
+        c.fillStyle = '#8a8e8f'; c.fillRect(0, 0, w, 16); c.fillRect(0, h - 24, w, 24)
+        return
+      }
+      if (d === 7) {   // wooden lattice (koshi) front
+        c.fillStyle = '#2a1d14'; c.fillRect(0, 0, w, h)
+        for (let x = 0; x < w; x += 12) { c.fillStyle = `rgb(${92 + R() * 20 | 0},${64 + R() * 12 | 0},${42 | 0})`; c.fillRect(x, 0, 7, h) }
+        c.fillStyle = '#4a3324'; c.fillRect(0, 0, w, 18); c.fillRect(0, h * 0.45, w, 10); c.fillRect(0, h - 20, w, 20)
+        c.fillStyle = 'rgba(255,200,130,.25)'; c.fillRect(w * 0.62, 18, w * 0.3, h - 38)   // a lit doorway behind
+        return
+      }
+      // lit interior: dim and warm, brighter near the ceiling light
       const g = c.createLinearGradient(0, 0, 0, h)
-      g.addColorStop(0, '#f3e3c2'); g.addColorStop(1, '#8a6e52')
+      g.addColorStop(0, '#6a5640'); g.addColorStop(0.35, '#3e3024'); g.addColorStop(1, '#1e1610')
       c.fillStyle = g; c.fillRect(0, 0, w, h)
-      // shelves with goods
-      for (let y = 40; y < h - 40; y += 52) {
-        c.fillStyle = 'rgba(70,50,35,.9)'; c.fillRect(0, y + 40, w, 6)
-        for (let x = 6; x < w - 6; x += 10 + rnd() * 22) {
-          const gw = 8 + rnd() * 18, gh = 14 + rnd() * 26
-          c.fillStyle = `hsl(${rnd() * 360},${15 + rnd() * 30}%,${30 + rnd() * 30}%)`
-          c.fillRect(x, y + 40 - gh, gw, gh)
+      c.fillStyle = '#fff6e0'; c.fillRect(w * 0.08, 22, w * 0.84, 5)                         // strip light
+      const glow = c.createRadialGradient(w / 2, 26, 4, w / 2, 26, w * 0.5)
+      glow.addColorStop(0, 'rgba(255,230,180,.35)'); glow.addColorStop(1, 'rgba(255,230,180,0)')
+      c.fillStyle = glow; c.fillRect(0, 0, w, h)
+      // shelves along the back and a display table in front: muted goods
+      for (let y = 70; y < h * 0.62; y += 46) {
+        c.fillStyle = 'rgba(30,22,16,.9)'; c.fillRect(0, y + 34, w, 4)
+        for (let x = 4; x < w - 4; x += 6 + R() * 14) {
+          const gw = 5 + R() * 12, gh = 10 + R() * 22
+          c.fillStyle = `hsl(${R() * 360},${8 + R() * 22}%,${22 + R() * 28}%)`
+          c.fillRect(x, y + 34 - gh, gw, gh)
         }
       }
-      // counter / display table
-      c.fillStyle = '#5a4030'; c.fillRect(w * 0.1, h * 0.72, w * 0.5, h * 0.28)
-      // glass reflection and frame: mullions, a sliding door
-      const r = c.createLinearGradient(0, 0, w, h); r.addColorStop(0, 'rgba(255,255,255,.18)'); r.addColorStop(0.5, 'rgba(255,255,255,0)'); r.addColorStop(1, 'rgba(255,255,255,.1)')
+      c.fillStyle = '#2a1e16'; c.fillRect(w * 0.08, h * 0.7, w * 0.5, h * 0.3)
+      for (let x = w * 0.1; x < w * 0.56; x += 10 + R() * 10) { c.fillStyle = `hsl(${R() * 360},${10 + R() * 25}%,${35 + R() * 25}%)`; c.fillRect(x, h * 0.66, 8, h * 0.04 + 4) }
+      // the sky and the street reflected in the upper glass
+      const r = c.createLinearGradient(0, 0, 0, h * 0.55)
+      r.addColorStop(0, 'rgba(190,205,225,.45)'); r.addColorStop(1, 'rgba(190,205,225,0)')
       c.fillStyle = r; c.fillRect(0, 0, w, h)
-      c.fillStyle = '#2d2b29'
+      // posters and stickers on the glass
+      for (let i = 0, n = 1 + Math.floor(R() * 4); i < n; i++) {
+        c.fillStyle = `hsl(${R() * 360},${30 + R() * 40}%,${55 + R() * 30}%)`
+        c.fillRect(12 + R() * (w - 80), h * (0.25 + R() * 0.3), 28 + R() * 30, 36 + R() * 30)
+      }
+      // light aluminium frames: mullions and a sliding door
+      c.fillStyle = '#b4b8ba'
       for (const x of [0, w * 0.33, w * 0.66, w - 8]) c.fillRect(x, 0, 8, h)
-      c.fillRect(0, 0, w, 12); c.fillRect(0, h * 0.22, w, 6); c.fillRect(0, h - 14, w, 14)
+      c.fillRect(0, 0, w, 12); c.fillRect(0, h - 12, w, 12); c.fillRect(0, h * 0.78, w, 4)
       if (d % 2 === 0) {   // noren over the doorway
         const col = ['#1e2f5c', '#6b1d1a', '#2b4a2a'][d % 3]
         c.fillStyle = col
         for (let i = 0; i < 4; i++) c.fillRect(w * 0.66 + 8 + i * (w * 0.33 - 16) / 4, 12, (w * 0.33 - 16) / 4 - 3, h * 0.3)
-      }
-      if (d === 3) {   // posters
-        for (let i = 0; i < 3; i++) { c.fillStyle = `hsl(${rnd() * 360},60%,70%)`; c.fillRect(20 + i * 50, 60, 40, 56) }
       }
     })
     t.wrapS = t.wrapT = THREE.RepeatWrapping
@@ -144,9 +177,9 @@ export function buildShops() {
   const shutter = paint(0x8f9497, { rough: 0.5, metal: 0.4, name: 'shutter', weather: { grime: 0.4 } })
   const fronts = shopfrontTextures()
   const frontMats = fronts.map((t, i) => {
-    const m = i === 4
-      ? new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.3, name: 'shutter' })
-      : new THREE.MeshStandardMaterial({ map: t, color: 0x3a3028, emissive: 0xffe2b8, emissiveMap: t, emissiveIntensity: 0.5, roughness: 0.15, name: 'shopfront' })
+    const m = i >= 4
+      ? new THREE.MeshStandardMaterial({ map: t, roughness: i < 6 ? 0.5 : 0.7, metalness: i < 6 ? 0.3 : 0, name: i < 6 ? 'shutter' : 'housefront' })
+      : new THREE.MeshStandardMaterial({ map: t, color: 0x3a3028, emissive: 0xffe2b8, emissiveMap: t, emissiveIntensity: 0.9, roughness: 0.15, name: 'shopfront' })
     m.userData.weather = { grime: 0.4 }
     return m
   })
@@ -246,7 +279,7 @@ export function buildShops() {
       group.add(new THREE.Mesh(quad(...pts, [0, 0, uu, 0, uu, vv, 0, vv]), fm))
       // street level: lit glass shopfront or a roller shutter, slightly recessed
       const sx = xf + side * 0.3
-      const fi2 = rnd() < 0.3 ? 4 : Math.floor(rnd() * 4)
+      const rf2 = rnd(), fi2 = rf2 < 0.2 ? 4 + Math.floor(rnd() * 2) : rf2 < 0.32 ? 6 + Math.floor(rnd() * 2) : Math.floor(rnd() * 4)
       const fw = (z1 - z0 - 0.6) / 4
       const sp = side < 0
         ? [[sx, y0, z1 - 0.3], [sx, y0, z0 + 0.3], [sx, y0 + 2.7, z0 + 0.3], [sx, y0 + 2.7, z1 - 0.3]]
