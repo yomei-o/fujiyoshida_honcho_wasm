@@ -1,0 +1,143 @@
+// Street furniture: the ornamental street lamps (dark-brown poles with a swan-neck arm and
+// hexagonal lantern heads, a pole banner below), and concrete utility poles with the tangle of
+// distribution lines, service drops and transformers over the street.
+import * as THREE from 'three'
+import { M, paint } from './materials.js'
+import { ROAD_HALF, FRONT_X, STREET, streetY } from './world.js'
+
+let seed = 31
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+
+function tubeAlong(points, r, mat, radial = 8) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)))
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, points.length * 6), r, radial, false), mat)
+}
+// Hexagonal lantern: a tapered frosted body (lit), a dark frame, cap and finial.
+function lanternHead(mat, glow) {
+  const g = new THREE.Group()
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.17, 0.62, 6, 1, true), glow)
+  g.add(body)
+  const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 6), glow); bottom.position.y = -0.31; g.add(bottom)
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2
+    const e = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.66, 0.025), mat)
+    e.position.set(Math.cos(a) * 0.215, 0, Math.sin(a) * 0.215)
+    e.rotation.set(0, -a, 0); e.rotateZ(0.14 * 1); g.add(e)
+  }
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.34, 0.2, 6), mat); cap.position.y = 0.41; g.add(cap)
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 6), mat); rim.position.y = 0.31; g.add(rim)
+  const fin = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.14, 6), mat); fin.position.y = 0.56; g.add(fin)
+  return g
+}
+function bannerTexture() {
+  const c = document.createElement('canvas'); c.width = 96; c.height = 320
+  const x = c.getContext('2d')
+  x.fillStyle = '#f2f0ea'; x.fillRect(0, 0, 96, 320)
+  x.fillStyle = '#1e3570'; x.fillRect(0, 0, 96, 40); x.fillRect(0, 280, 96, 40)
+  x.fillStyle = '#1e3570'; x.font = 'bold 30px "Hiragino Mincho ProN", serif'; x.textAlign = 'center'
+  ;['本', '町', '通', '商', '店', '街'].forEach((ch, i) => x.fillText(ch, 48, 75 + i * 36))
+  const t = new THREE.CanvasTexture(c)
+  return t
+}
+function streetLamp(group, x, z, side, m) {
+  const y0 = streetY(z) + 0.15
+  const H = 7.2
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, H, 12), m.pole)
+  pole.position.set(x, y0 + H / 2, z); group.add(pole)
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.5, 12), m.pole)
+  base.position.set(x, y0 + 0.25, z); group.add(base)
+  // swan-neck arm reaching over the road with the upper lantern, a shorter one lower down
+  const s = -side
+  const arms = [[H, 1.25, 0.62], [H - 1.6, 0.75, 0.55]]
+  for (const [hy, reach, drop] of arms) {
+    const pts = [[x, y0 + hy - 0.8, z], [x + s * 0.12, y0 + hy - 0.1, z], [x + s * reach * 0.55, y0 + hy + 0.22, z], [x + s * reach, y0 + hy + 0.05, z], [x + s * reach, y0 + hy - drop * 0.4, z]]
+    group.add(tubeAlong(pts, 0.035, m.pole))
+    const head = lanternHead(m.frame, m.glow)
+    head.position.set(x + s * reach, y0 + hy - drop - 0.1, z)
+    group.add(head)
+  }
+  // banner on a bracket
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.6), m.banner)
+  b.position.set(x + s * 0.3, y0 + 3.2, z); b.rotation.y = Math.PI / 2 * (side > 0 ? 1 : -1)
+  group.add(b)
+  const b2 = b.clone(); b2.rotation.y += Math.PI; b2.position.x += s * 0.002; group.add(b2)
+  for (const dy of [0.82, -0.82]) {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 5), m.pole)
+    r.rotation.z = Math.PI / 2; r.position.set(x + s * 0.3, y0 + 3.2 + dy, z); group.add(r)
+  }
+}
+function utilityPole(group, x, z, m, H = 11.5) {
+  const y0 = streetY(z) + 0.15
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.19, H, 12), m.concrete)
+  p.position.set(x, y0 + H / 2, z); group.add(p)
+  const tops = []
+  // cross-arms with insulators at two levels
+  for (const [hy, len] of [[H - 0.4, 1.8], [H - 1.4, 1.5]]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(len, 0.09, 0.09), m.steel)
+    arm.position.set(x, y0 + hy, z); group.add(arm)
+    for (const dx of [-len / 2 + 0.12, 0.25, len / 2 - 0.12]) {
+      const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.14, 8), m.insulator)
+      ins.position.set(x + dx, y0 + hy + 0.11, z); group.add(ins)
+      tops.push([x + dx, y0 + hy + 0.19, z])
+    }
+  }
+  // a transformer now and then
+  if (rnd() < 0.35) {
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.85, 14), m.steel)
+    t.position.set(x + 0.4 * Math.sign(-x), y0 + H - 3.2, z); group.add(t)
+  }
+  // telecom cables lower down
+  for (const hy of [H - 3.8, H - 4.3, H - 5]) tops.push([x + 0.15 * Math.sign(-x), y0 + hy, z])
+  // pole step bolts
+  for (let hy = 2.2; hy < H - 2; hy += 0.45) {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 4), m.steel)
+    s.rotation.z = Math.PI / 2; s.rotation.y = (hy * 7) % 3; s.position.set(x, y0 + hy, z); group.add(s)
+  }
+  return tops
+}
+function sagWire(a, b, sag, r, mat) {
+  const pts = []
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12
+    pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t])
+  }
+  return tubeAlong(pts, r, mat, 4)
+}
+export function buildLamps() {
+  const group = new THREE.Group()
+  group.name = 'lamps'
+  const m = {
+    pole: paint(0x4a3a2e, { rough: 0.5, metal: 0.3, name: 'lampPole', weather: { grime: 0.3 } }),
+    frame: paint(0x3a2e25, { rough: 0.5, metal: 0.3, name: 'lampFrame' }),
+    glow: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xfff1da, emissiveIntensity: 9, side: THREE.DoubleSide, name: 'lampGlow' }),
+    banner: new THREE.MeshStandardMaterial({ map: bannerTexture(), roughness: 0.8, name: 'banner' }),
+    concrete: M.concrete(), steel: M.galvanised(),
+    insulator: paint(0x8a8f8c, { rough: 0.3, name: 'insulator' }),
+    cable: M.cable(),
+  }
+  // ornamental lamps: both sides, staggered, every 13 m
+  for (let z = STREET.z1 - 6, i = 0; z > STREET.z0 + 10; z -= 13, i++) {
+    streetLamp(group, -(ROAD_HALF + 0.55), z - (i % 2) * 2, -1, m)
+    streetLamp(group, ROAD_HALF + 0.55, z - 6.5 - (i % 2) * 2, 1, m)
+  }
+  // utility poles on both pavements at the shop line, every ~32 m, and their lines
+  for (const side of [-1, 1]) {
+    let prev = null
+    for (let z = STREET.z1 - 2 + side * 5; z > STREET.z0 + 10; z -= 30 + rnd() * 6) {
+      const x = side * (ROAD_HALF + 0.3)
+      const tops = utilityPole(group, x, z, m, 10.5 + rnd() * 2)
+      if (prev) prev.forEach((a, k) => group.add(sagWire(a, tops[k], 0.35 + k * 0.05, k < 6 ? 0.012 : 0.022, m.cable)))
+      // service drops to the shops and a line across the street now and then
+      for (let k = 0; k < 2; k++) {
+        const a = tops[6 + k], zz = z + (rnd() - 0.5) * 14
+        group.add(sagWire(a, [side * (FRONT_X + 0.2), streetY(zz) + 5.5 + rnd(), zz], 0.3, 0.01, m.cable))
+      }
+      if (rnd() < 0.55) {
+        const a = tops[Math.floor(rnd() * 6)], zz = z - 4 - rnd() * 18
+        group.add(sagWire(a, [-side * (ROAD_HALF + 0.3), streetY(zz) + 8 + rnd() * 2, zz], 0.6, 0.012, m.cable))
+      }
+      prev = tops
+    }
+  }
+  return group
+}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>富士吉田 本町通り — WASM ソフトウェア描画版</title>
+<style>
+  html,body{margin:0;min-height:100%;background:#0d0f12;color:#e9e4d8;
+    font:14px/1.6 "Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+  /* A 16:9 frame by default (fewer pixels to draw); the button or F makes it full screen. */
+  #stage{position:relative;width:min(960px,calc(100vw - 24px),calc((100vh - 64px)*16/9));aspect-ratio:16/9;
+    background:#000;overflow:hidden;border-radius:6px;box-shadow:0 4px 24px rgba(0,0,0,.5)}
+  #stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
+  #stage:-webkit-full-screen{width:100vw;height:100vh;border-radius:0}
+  #view{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;
+    image-rendering:auto;touch-action:none}
+  #bar2{margin-top:10px;display:flex;gap:12px;align-items:center;font-size:12px;opacity:.7}
+  #engine{margin-top:6px;font:12px ui-monospace,monospace;opacity:.8;text-align:center;padding:0 12px}
+  #engine b{color:#9fd38a;font-weight:600}
+  #full,#tod{background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(255,255,255,.3);border-radius:14px;
+    padding:2px 12px;font:inherit;cursor:pointer}
+  #loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;background:#0d0f12;transition:opacity .6s}
+  body.ready #loading{opacity:0;pointer-events:none}
+  #loading h1{margin:0;font-size:28px;font-weight:600;letter-spacing:.12em}
+  #loading .sub{opacity:.65;font-size:13px}
+  #track{width:min(420px,80vw);height:3px;background:#2a2e33;border-radius:2px;overflow:hidden}
+  #bar{height:100%;width:0;background:#e9b229;transition:width .3s}
+  #status{min-height:1.6em;opacity:.8;font-size:13px;text-align:center;padding:0 16px}
+  body.failed #status{color:#ff8a7a}
+  #help{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(10,12,14,.78);
+    padding:22px 28px;border-radius:10px;display:none;min-width:260px;backdrop-filter:blur(4px)}
+  body.ready.help #help{display:block}
+  #help h2{margin:0 0 8px;font-size:16px;font-weight:600}
+  #help kbd{display:inline-block;min-width:1.4em;padding:0 .35em;border:1px solid #6a6f75;border-radius:4px;
+    font:12px/1.6 ui-monospace,monospace;text-align:center;margin-right:.3em}
+  #help p{margin:4px 0}
+  #help .note{margin-top:12px;opacity:.6;font-size:12px}
+  #hud{position:absolute;left:16px;bottom:14px;display:flex;gap:12px;align-items:center;
+    text-shadow:0 1px 3px #000;opacity:0;transition:opacity .6s}
+  body.ready #hud{opacity:1}
+  #year{font-size:20px;font-weight:600;letter-spacing:.08em}
+  #cross{background:rgba(0,0,0,.35);color:inherit;border:1px solid rgba(255,255,255,.35);border-radius:16px;
+    padding:3px 12px;font:inherit;cursor:pointer}
+  #info{position:absolute;left:12px;top:10px;font:12px ui-monospace,monospace;text-shadow:0 1px 2px #000}
+  #credit{position:absolute;right:12px;bottom:10px;font-size:11px;opacity:.55;text-shadow:0 1px 2px #000}
+  #credit a{color:inherit}
+</style>
+</head>
+<body class="help">
+<div id="stage">
+<canvas id="view"></canvas>
+<div id="loading">
+  <h1>富士吉田 本町通り</h1>
+  <div class="sub">WebGL / WebGPU を使わないソフトウェア描画版（C++ → WASM）</div>
+  <div id="track"><div id="bar"></div></div>
+  <div id="status">読み込み中</div>
+</div>
+<div id="help">
+  <h2>操作</h2>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 歩く（本町通りの車道と歩道）　<kbd>Shift</kbd> 速く</p>
+  <p>マウス（クリックで固定）または <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> で見回す</p>
+  <p><kbd>R</kbd> 最初の位置へ　<kbd>P</kbd> 計測表示　<kbd>H</kbd> この表示　<kbd>F</kbd> 全画面</p>
+  <p>スマホ: ドラッグで見回す、2本目の指を置くと前へ歩く</p>
+  <p class="note">クリックで開始</p>
+</div>
+<div id="info" hidden></div>
+<div id="credit">描画エンジン <a href="https://github.com/yomei-o/tokyo_platform_wasm">tokyo_platform_wasm</a> ·
+  空 Poly Haven (CC0) · <a href="https://github.com/yomei-o/fujiyoshida_honcho_wasm">ソース</a></div>
+</div>
+<div id="bar2"><button id="full">全画面 (F)</button><button id="tod" hidden>昼にする (T)</button><span>枠の中は軽く、全画面は画素が増えるぶん重くなります</span></div>
+<div id="engine">描画方式を確認中</div>
+<script>
+// Threads need cross-origin isolation. GitHub Pages cannot send the headers,
+// so sw.js adds them and the page reloads once under its control.
+(function(){
+  const q=new URLSearchParams(location.search)
+  const want=!q.has('st')&&(navigator.hardwareConcurrency||1)>1
+  if(want&&!self.crossOriginIsolated&&'serviceWorker' in navigator&&window.isSecureContext&&!sessionStorage.getItem('swReload')){
+    navigator.serviceWorker.register('sw.js').then(r=>{
+      sessionStorage.setItem('swReload','1')
+      if(navigator.serviceWorker.controller)location.reload()
+      else navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload())
+    }).catch(()=>load(false))
+    return
+  }
+  sessionStorage.removeItem('swReload')
+  load(want&&self.crossOriginIsolated)
+  function load(mt){
+    window.KC_THREADS=mt?Math.min(8,navigator.hardwareConcurrency||4):1
+    const a=document.createElement('script')
+    a.src=mt?'kc_mt.js':'kc.js'
+    a.onload=()=>{const b=document.createElement('script');b.src='app.js';document.body.appendChild(b)}
+    document.body.appendChild(a)
+  }
+})()
+</script>
+</body>
+</html>

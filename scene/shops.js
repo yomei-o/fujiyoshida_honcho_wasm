@@ -1,0 +1,217 @@
+// The shop rows along both sides of 本町通り: two- and three-storey fronts, a shop at street
+// level (glass or a shutter), a fascia sign, a striped canvas awning over the pavement with red
+// paper lanterns (chochin) hanging from it, and projecting vertical signs on the upper floors.
+// Shop names are generic trade names, not those of real shops.
+import * as THREE from 'three'
+import { paint, canvasTexture, uvMetres } from './materials.js'
+import { FRONT_X, STREET, streetY } from './world.js'
+
+let seed = 7
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+const pick = a => a[Math.floor(rnd() * a.length)]
+
+// Upper-floor facade designs: 8 m wide, 6 m (two floors) tall, white so the material colour
+// tints the wall; windows, sills and siding drawn in.
+function facadeTextures() {
+  const designs = []
+  for (let d = 0; d < 6; d++) {
+    const t = canvasTexture(512, 384, (c, w, h) => {
+      c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h)
+      if (d % 3 === 1) {   // horizontal siding
+        for (let y = 0; y < h; y += 10) { c.fillStyle = 'rgba(0,0,0,.07)'; c.fillRect(0, y, w, 2) }
+      }
+      if (d % 3 === 2) {   // tiled cladding
+        for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 32) { c.strokeStyle = 'rgba(0,0,0,.06)'; c.strokeRect(x + (y / 16 % 2) * 16, y, 32, 16) }
+      }
+      const floors = 2, fh = h / floors
+      for (let f = 0; f < floors; f++) {
+        const n = d < 2 ? 2 : d < 4 ? 3 : 1
+        const ww = n === 1 ? w * 0.7 : w / n * 0.62, wh = fh * (d % 2 ? 0.45 : 0.55)
+        for (let i = 0; i < n; i++) {
+          const cx = (i + 0.5) * w / n, x = cx - ww / 2, y = f * fh + fh * 0.22
+          c.fillStyle = 'rgba(70,70,70,1)'; c.fillRect(x - 5, y - 5, ww + 10, wh + 10)   // frame
+          const g = c.createLinearGradient(0, y, 0, y + wh)
+          g.addColorStop(0, '#2b3440'); g.addColorStop(1, '#4b5560')
+          c.fillStyle = g; c.fillRect(x, y, ww, wh)
+          c.fillStyle = 'rgba(200,200,200,.9)'; c.fillRect(x + ww / 2 - 2, y, 4, wh)      // sash
+          if (rnd() < 0.5) { c.fillStyle = 'rgba(225,220,205,.85)'; c.fillRect(x + 3, y + 3, ww * 0.45, wh - 6) } // curtain
+          c.fillStyle = 'rgba(90,90,90,1)'; c.fillRect(x - 10, y + wh + 5, ww + 20, 6)     // sill
+          if (d === 4 || d === 1) { c.fillStyle = 'rgba(60,60,60,.9)'; for (let k = 0; k < ww + 16; k += 9) c.fillRect(x - 8 + k, y + wh - 18, 2, 24); c.fillRect(x - 8, y + wh - 20, ww + 16, 3) } // railing
+        }
+      }
+      for (let i = 0; i < 600; i++) { c.fillStyle = `rgba(60,50,40,${rnd() * 0.05})`; c.fillRect(rnd() * w, rnd() * h, 3, 6) }
+      c.fillStyle = 'rgba(0,0,0,.18)'; for (let x = 0; x < w; x++) c.fillRect(x, h - 1 - rnd() * 6, 1, 8) // grime at the foot
+    })
+    t.wrapS = t.wrapT = THREE.RepeatWrapping
+    designs.push(t)
+  }
+  return designs
+}
+const TRADES = ['時計 眼鏡', '薬局', '呉服', '洋品店', '菓子舗', '酒店', '食堂', '写真館', '金物店', 'はきもの', '茶舗', '文具', '化粧品', '寝具']
+const memo = new Map()
+const cached = (key, make) => { if (!memo.has(key)) memo.set(key, make()); return memo.get(key) }
+function signTexture(text, bg, fg) {
+  const t = canvasTexture(512, 96, (c, w, h) => {
+    c.fillStyle = bg; c.fillRect(0, 0, w, h)
+    c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6)
+    c.fillStyle = fg; c.font = 'bold 60px "Hiragino Mincho ProN", "Yu Mincho", serif'
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 3)
+  })
+  return t
+}
+function verticalSignTexture(text, bg, fg) {
+  return canvasTexture(96, 384, (c, w, h) => {
+    c.fillStyle = bg; c.fillRect(0, 0, w, h)
+    c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 5; c.strokeRect(3, 3, w - 6, h - 6)
+    c.fillStyle = fg; c.font = 'bold 62px "Hiragino Mincho ProN", "Yu Mincho", serif'
+    c.textAlign = 'center'; c.textBaseline = 'middle'
+    const chars = [...text.replace(/ /g, '')]
+    chars.forEach((ch, i) => c.fillText(ch, w / 2, (i + 0.5) * h / chars.length))
+  })
+}
+function stripeTexture(a, b) {
+  const t = canvasTexture(128, 64, (c, w, h) => {
+    for (let x = 0; x < w; x += 16) { c.fillStyle = (x / 16) % 2 ? b : a; c.fillRect(x, 0, 16, h) }
+    for (let i = 0; i < 300; i++) { c.fillStyle = `rgba(40,30,20,${rnd() * 0.08})`; c.fillRect(rnd() * w, rnd() * h, 2, 2) }
+  })
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  return t
+}
+
+function quad(a, b, c, d, uv) {   // a b c d counter-clockwise seen from the front
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...d], 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv ?? [0, 0, 1, 0, 1, 1, 0, 1], 2))
+  g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals()
+  return g
+}
+
+export function buildShops() {
+  const group = new THREE.Group()
+  group.name = 'shops'
+  const facades = facadeTextures()
+  const wallColors = [0xe8e2d6, 0xd9d4cb, 0xc9cfd3, 0xe3d6c0, 0xbfc5c9, 0xd6cdbd, 0xa9b4bb, 0xe0dcd2, 0x9aa7ad]
+  const stripes = [['#e8b528', '#c0392b'], ['#f0c430', '#7a2a2a'], ['#e9e2c8', '#b23a2e'], ['#d8a623', '#e8e2d0']].map(([a, b]) => stripeTexture(a, b))
+  const shutter = paint(0x8f9497, { rough: 0.5, metal: 0.4, name: 'shutter', weather: { grime: 0.4 } })
+  const glass = paint(0x1d2328, { rough: 0.08, name: 'shopGlass' })
+  const interior = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffd9a0, emissiveIntensity: 1.6, name: 'shopLight' })
+  const lantern = new THREE.MeshStandardMaterial({ color: 0x3a0503, emissive: 0xff2a10, emissiveIntensity: 1.1, roughness: 0.6, name: 'chochin' })
+  const lanternCap = paint(0x1a1a1a, { rough: 0.6, name: 'lanternCap' })
+  const frame = paint(0x55504a, { rough: 0.6, metal: 0.3, name: 'awningFrame' })
+  const lanternGeo = new THREE.SphereGeometry(0.22, 12, 8).scale(1, 1.35, 1)
+  for (const side of [-1, 1]) {
+    let z = STREET.z1
+    while (z > STREET.z0) {
+      const w = 5 + rnd() * 5, gap = rnd() < 0.12 ? 1 + rnd() * 2 : 0
+      const z1 = z - gap, z0 = z1 - w, zc = (z0 + z1) / 2
+      z = z0
+      const floors = rnd() < 0.35 ? 3 : 2
+      const H = floors * 3.0 + 0.8 + rnd() * 0.8
+      const D = 11 + rnd() * 4
+      const y0 = streetY(zc) + 0.15
+      const xf = side * FRONT_X, xb = side * (FRONT_X + D)
+      const wallC = pick(wallColors)
+      const wall = cached('w' + wallC, () => paint(wallC, { rough: 0.85, name: 'wall', weather: { streaks: 0.5, grime: 0.4 } }))
+      // body
+      const body = new THREE.BoxGeometry(D, H + 1, w)
+      body.translate((xf + xb) / 2, y0 + (H - 1) / 2, zc)
+      uvMetres(body)
+      group.add(new THREE.Mesh(body, wall))
+      // upper facade (just proud of the body face)
+      const fi = Math.floor(rnd() * facades.length)
+      const fm = cached('fa' + fi + wallC, () => {
+        const m = new THREE.MeshStandardMaterial({ map: facades[fi], color: wallC, roughness: 0.85, name: 'facade' })
+        m.userData.weather = { streaks: 0.6, grime: 0.4 }
+        return m
+      })
+      const fx = xf - side * 0.02, yb = y0 + 3.6, yt = y0 + H - 0.4
+      const uu = w / 8, vv = (yt - yb) / 6
+      const pts = side < 0
+        ? [[fx, yb, z1], [fx, yb, z0], [fx, yt, z0], [fx, yt, z1]]
+        : [[fx, yb, z0], [fx, yb, z1], [fx, yt, z1], [fx, yt, z0]]
+      group.add(new THREE.Mesh(quad(...pts, [0, 0, uu, 0, uu, vv, 0, vv]), fm))
+      // street level: shutter or lit glass shopfront, slightly recessed
+      const sx = xf + side * 0.25, open = rnd() < 0.6
+      const sp = side < 0
+        ? [[sx, y0, z1 - 0.3], [sx, y0, z0 + 0.3], [sx, y0 + 2.7, z0 + 0.3], [sx, y0 + 2.7, z1 - 0.3]]
+        : [[sx, y0, z0 + 0.3], [sx, y0, z1 - 0.3], [sx, y0 + 2.7, z1 - 0.3], [sx, y0 + 2.7, z0 + 0.3]]
+      group.add(new THREE.Mesh(quad(...sp), open ? glass : shutter))
+      if (open) {
+        const ip = sp.map(p => [p[0] + side * 0.6, p[1] + (p[1] > y0 + 1 ? -0.3 : 0.2), p[2]])
+        group.add(new THREE.Mesh(quad(...ip), interior))
+      }
+      // fascia sign above the shopfront
+      const trade = pick(TRADES)
+      const [bg, fg] = pick([['#f3efe4', '#1f2a5a'], ['#20335e', '#f3efe4'], ['#7a1f1a', '#f6e8c8'], ['#f3efe4', '#8a1c14']])
+      const sm = cached('f' + trade + bg, () => new THREE.MeshStandardMaterial({ map: signTexture(trade, bg, fg), roughness: 0.6, name: 'fascia' }))
+      const fy0 = y0 + 2.85, fy1 = y0 + 3.55, fxx = xf - side * 0.06
+      const sl = Math.min(w - 0.6, 6)
+      const sz0 = zc - sl / 2, sz1 = zc + sl / 2
+      const fp = side < 0
+        ? [[fxx, fy0, sz1], [fxx, fy0, sz0], [fxx, fy1, sz0], [fxx, fy1, sz1]]
+        : [[fxx, fy0, sz0], [fxx, fy0, sz1], [fxx, fy1, sz1], [fxx, fy1, sz0]]
+      group.add(new THREE.Mesh(quad(...fp), sm))
+      // awning: striped canvas from the fascia out over the pavement, with a valance
+      if (rnd() < 0.8) {
+        const si = Math.floor(rnd() * stripes.length)
+        const am = cached('aw' + si, () => {
+          const m = new THREE.MeshStandardMaterial({ map: stripes[si], roughness: 0.9, side: THREE.DoubleSide, name: 'awning' })
+          m.userData.weather = { grime: 0.5, streaks: 0.3 }
+          return m
+        })
+        const out = 1.7, ya = y0 + 2.8, yo = y0 + 2.35, xo = xf - side * out
+        const rep = w / 1.0
+        const ap = side > 0
+          ? [[xf, ya, z1], [xf, ya, z0], [xo, yo, z0], [xo, yo, z1]]
+          : [[xf, ya, z0], [xf, ya, z1], [xo, yo, z1], [xo, yo, z0]]
+        group.add(new THREE.Mesh(quad(...ap, [0, 0, rep, 0, rep, 1, 0, 1]), am))
+        const vp = side > 0
+          ? [[xo, yo - 0.3, z1], [xo, yo - 0.3, z0], [xo, yo, z0], [xo, yo, z1]]
+          : [[xo, yo - 0.3, z0], [xo, yo - 0.3, z1], [xo, yo, z1], [xo, yo, z0]]
+        group.add(new THREE.Mesh(quad(...vp, [0, 0, rep, 0, rep, 0.3, 0, 0.3]), am))
+        // lanterns along the valance
+        if (rnd() < 0.75) for (let lz = z0 + 0.9; lz < z1 - 0.6; lz += 2.2 + rnd() * 0.8) {
+          const lx = xo + side * 0.25, ly = yo - 0.75
+          const l = new THREE.Mesh(lanternGeo, lantern); l.position.set(lx, ly, lz); group.add(l)
+          for (const dy of [0.31, -0.31]) {
+            const c = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 10), lanternCap)
+            c.position.set(lx, ly + dy, lz); group.add(c)
+          }
+          const s = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 4), lanternCap)
+          s.position.set(lx, ly + 0.48, lz); group.add(s)
+        }
+        // frame arms
+        for (const az of [z0 + 0.1, z1 - 0.1]) {
+          const len = Math.hypot(out, ya - yo)
+          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len, 6), frame)
+          arm.position.set((xf + xo) / 2, (ya + yo) / 2 - 0.02, az)
+          arm.rotation.z = side * Math.atan2(out, ya - yo) * -1 + side * Math.PI / 2 * 0
+          arm.lookAt(xo, yo, az); arm.rotateX(Math.PI / 2)
+          group.add(arm)
+        }
+      }
+      // projecting vertical sign on some upper floors
+      if (rnd() < 0.4) {
+        const vt = pick(TRADES)
+        const [b2, f2] = pick([['#f3efe4', '#1d2a55'], ['#2a5a8a', '#ffffff'], ['#f6f1e2', '#a31d14'], ['#1d4a2a', '#f6f1e2']])
+        const vm = cached('v' + vt + b2, () => new THREE.MeshStandardMaterial({ map: verticalSignTexture(vt, b2, f2), roughness: 0.6, name: 'vsign' }))
+        const box = new THREE.BoxGeometry(0.9, 3.4, 0.25)
+        // UVs: the sign texture on both broad faces (±Z), plain edges
+        const uv = box.attributes.uv
+        for (let i = 0; i < uv.count; i++) if (i < 16) uv.setXY(i, 0.02, 0.02)
+        const sign = new THREE.Mesh(box, vm)
+        sign.position.set(xf - side * 0.55, y0 + 4.2 + 1.7, zc + (rnd() - 0.5) * w * 0.5)
+        group.add(sign)
+      }
+      // roof clutter: parapet cap and a tank or AC unit now and then
+      const cap = new THREE.BoxGeometry(0.3, 0.25, w)
+      cap.translate(xf + side * 0.15, y0 + H + 0.12, zc)
+      group.add(new THREE.Mesh(cap, cached('parapet', () => paint(0x6f6b66, { rough: 0.8, name: 'parapet' }))))
+      if (rnd() < 0.3) {
+        const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.4, 14), cached('tank', () => paint(0xb8bcbd, { rough: 0.5, metal: 0.4, name: 'tank' })))
+        tk.position.set(xf + side * (3 + rnd() * 4), y0 + H + 0.7, zc); group.add(tk)
+      }
+    }
+  }
+  return group
+}
