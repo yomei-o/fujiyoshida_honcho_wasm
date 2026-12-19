@@ -87,7 +87,12 @@ for (let py = 0; py < TH; py++) for (let qx = 0; qx < TW; qx++) {
   const tree = Math.max(0, Math.min(1, (2350 - abs) / 300))
   const rock = [0.22, 0.2, 0.22], forest = [0.07, 0.11, 0.09]
   const base = rock.map((v, k) => v + (forest[k] - v) * tree)
-  const col = base.map((v, k) => (v + ([0.86, 0.88, 0.92][k] - v) * snow) * detail)
+  // 15-20 km of winter air: the dark forest and rock read as a saturated mid blue (photo),
+  // the snow keeps its white with blue shadows
+  const far = Math.min(1, Math.max(0, (-z - 4000) / 9000))
+  const air = [0.13, 0.25, 0.55]
+  const ground = base.map((v, k) => v + (air[k] - v) * far * 0.85)
+  const col = ground.map((v, k) => (v + ([0.88, 0.9, 0.95][k] - v) * snow) * detail)
   const o = (py * TW + qx) * 4
   for (let k = 0; k < 3; k++) img.data[o + k] = Math.round(Math.pow(Math.min(1, col[k]), 1 / 2.2) * 255)
   img.data[o + 3] = 255

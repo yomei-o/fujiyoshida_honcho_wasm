@@ -139,14 +139,14 @@ export function buildShops() {
   const group = new THREE.Group()
   group.name = 'shops'
   const facades = facadeTextures()
-  const wallColors = [0xe8e2d6, 0xd9d4cb, 0xc9cfd3, 0xe3d6c0, 0xbfc5c9, 0xd6cdbd, 0xa9b4bb, 0xe0dcd2, 0x9aa7ad]
+  const wallColors = [0xdcdcd8, 0xc4ccd2, 0xb0bcc4, 0xe2ded6, 0x9fb0bc, 0xc8c2b6, 0x8c9aa6, 0xe4e8ea, 0x7e8f9c, 0x6f7f8a]
   const stripes = [['#e8b528', '#c0392b'], ['#f0c430', '#7a2a2a'], ['#e9e2c8', '#b23a2e'], ['#d8a623', '#e8e2d0']].map(([a, b]) => stripeTexture(a, b))
   const shutter = paint(0x8f9497, { rough: 0.5, metal: 0.4, name: 'shutter', weather: { grime: 0.4 } })
   const fronts = shopfrontTextures()
   const frontMats = fronts.map((t, i) => {
     const m = i === 4
       ? new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.3, name: 'shutter' })
-      : new THREE.MeshStandardMaterial({ map: t, color: 0x6a5a48, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.28, roughness: 0.15, name: 'shopfront' })
+      : new THREE.MeshStandardMaterial({ map: t, color: 0x3a3028, emissive: 0xffe2b8, emissiveMap: t, emissiveIntensity: 0.5, roughness: 0.15, name: 'shopfront' })
     m.userData.weather = { grime: 0.4 }
     return m
   })
@@ -156,7 +156,7 @@ export function buildShops() {
   const lantern = new THREE.MeshStandardMaterial({ color: 0x3a0503, emissive: 0xff2a10, emissiveIntensity: 0.7, roughness: 0.6, name: 'chochin' })
   const lanternCap = paint(0x1a1a1a, { rough: 0.6, name: 'lanternCap' })
   const frame = paint(0x55504a, { rough: 0.6, metal: 0.3, name: 'awningFrame' })
-  const lanternGeo = new THREE.SphereGeometry(0.22, 12, 8).scale(1, 1.35, 1)
+  const lanternGeo = new THREE.SphereGeometry(0.15, 12, 8).scale(1, 1.4, 1)
   for (const side of [-1, 1]) {
     let z = STREET.z1
     while (z > STREET.z0) {
@@ -200,7 +200,7 @@ export function buildShops() {
         : [[sx, y0, z0 + 0.3], [sx, y0, z1 - 0.3], [sx, y0 + 2.7, z1 - 0.3], [sx, y0 + 2.7, z0 + 0.3]]
       group.add(new THREE.Mesh(quad(...sp, [0, 0, fw, 0, fw, 1, 0, 1]), frontMats[fi2]))
       for (const pz of [z0 + 0.15, z1 - 0.15]) {
-        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 0.3), wall)
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 0.16), cached('pil', () => paint(0x4a4540, { rough: 0.7, name: 'pilaster' })))
         pil.position.set(xf + side * 0.175, y0 + 1.8, pz); group.add(pil)
       }
       // potted plants and flowers on the pavement in front of some shops
@@ -208,8 +208,8 @@ export function buildShops() {
         const pz = z0 + 0.6 + rnd() * (z1 - z0 - 1.2), px = xf - side * (0.35 + rnd() * 0.3)
         const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.35, 10), planter)
         pot.position.set(px, y0 + 0.175, pz); group.add(pot)
-        const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28 + rnd() * 0.15, 1), rnd() < 0.5 ? blossom : leaves)
-        bush.position.set(px, y0 + 0.55, pz); bush.scale.y = 1.2 + rnd(); group.add(bush)
+        const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17 + rnd() * 0.08, 1), rnd() < 0.5 ? blossom : leaves)
+        bush.position.set(px, y0 + 0.45, pz); bush.scale.y = 0.9 + rnd() * 0.4; group.add(bush)
       }
       // fascia sign above the shopfront
       const trade = pick(TRADES)
@@ -264,15 +264,15 @@ export function buildShops() {
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, z1 - z0, 6), frame)
         beam.rotation.x = Math.PI / 2; beam.position.set(xo + side * 0.03, yo - 0.34, (z0 + z1) / 2); group.add(beam)
         // lanterns under the canvas, a little in from the front
-        if (rnd() < 0.45) for (let lz = z0 + 1.2 + rnd(); lz < z1 - 0.8; lz += 3.5 + rnd() * 2) {
-          const lx = xo - side * 0.55, ly = yo - 0.55
+        if (rnd() < 0.65) for (let lz = z0 + 0.8 + rnd(); lz < z1 - 0.5; lz += 2.6 + rnd() * 1.5) {
+          const lx = xo - side * 0.25, ly = yo - 0.62
           const l = new THREE.Mesh(lanternGeo, lantern); l.position.set(lx, ly, lz); group.add(l)
-          for (const dy of [0.31, -0.31]) {
-            const c = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 10), lanternCap)
+          for (const dy of [0.21, -0.21]) {
+            const c = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 10), lanternCap)
             c.position.set(lx, ly + dy, lz); group.add(c)
           }
           const st = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.25, 4), lanternCap)
-          st.position.set(lx, ly + 0.45, lz); group.add(st)
+          st.position.set(lx, ly + 0.33, lz); group.add(st)
         }
       }
       // projecting vertical sign on some upper floors

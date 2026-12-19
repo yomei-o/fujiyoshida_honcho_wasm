@@ -143,7 +143,7 @@ struct Shadow {
 struct Light {
   Vec3 sunDir,sunRadiance;     // SUN_DIR, SUN_COLOR * SUN_INTENSITY
   float giStrength=.6f;
-  float hazeDensity=.00006f,mistDensity=.000006f,mistHeight=40,seaLevel=0;
+  float hazeDensity=.000008f,mistDensity=.000004f,mistHeight=40,seaLevel=0;
 };
 
 // Triangles for the GI bake (Scene::keepRaw).
@@ -194,6 +194,7 @@ struct Post {
   bool autoExposure=true;
   float bias=0;
   float saturation=1.3f,contrast=.35f;   // final grade after AgX
+  float wbR=.88f,wbG=.97f,wbB=1.15f;      // white balance: the cool shade of a winter dusk (photo)
 };
 
 struct Frame {

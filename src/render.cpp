@@ -1422,6 +1422,7 @@ void post(const Scene& s,Frame& f,const Post& P,float dt,float time) {
       float du=(u-.5f)*ca,dv=(v-.5f)*ca;
       Vec3 c{fetch(u+du,v+dv,0)+fetchB(u,v,0),fetch(u,v,1)+fetchB(u,v,1),fetch(u-du,v-dv,2)+fetchB(u,v,2)};
       c=c*gain;
+      c={c.x*P.wbR,c.y*P.wbG,c.z*P.wbB};
       c=c*(1+((1-P.vignette)-1)*smoothstep(.15f,.9f,r2*1.6f));
       c=agx(c);
       {

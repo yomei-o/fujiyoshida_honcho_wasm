@@ -17,7 +17,7 @@ export const GRADE = 0.022                      // the street climbs toward Fuji
 export const FUJI = { x: -279, z: -15967, h: 3006 }   // real summit (bake/fujidem.mjs), a little left of the street
 
 // Winter evening: the sun low in the west-south-west, a little behind the right-hand shops.
-export const SUN_DIR = new THREE.Vector3(0.97, 0.12, 0.12).normalize()
+export const SUN_DIR = new THREE.Vector3(0.97, 0.06, 0.12).normalize()
 export const SUN_COLOR = new THREE.Color(1.0, 0.74, 0.5)
 export const SUN_INTENSITY = 7.5
 
@@ -29,5 +29,5 @@ export function walkable(x, z) {
   return z > STREET.z0 + 10 && z < STREET.z1 - 2 && Math.abs(x) < FRONT_X - 0.4
 }
 export const VIEWS = {
-  start: { x: 0.3, z: 590, yaw: 0, pitch: 0.075, hfov: 20 },
+  start: { x: 0.3, z: 590, yaw: 0.03, pitch: 0.098, hfov: 20 },
 }

@@ -56,14 +56,18 @@ function streetLamp(group, x, z, side, m) {
     head.position.set(x + s * reach, y0 + hy - drop - 0.1, z)
     group.add(head)
   }
-  // banner on a bracket
-  const b = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.6), m.banner)
-  b.position.set(x + s * 0.3, y0 + 3.2, z); b.rotation.y = Math.PI / 2 * (side > 0 ? 1 : -1)
-  group.add(b)
-  const b2 = b.clone(); b2.rotation.y += Math.PI; b2.position.x += s * 0.002; group.add(b2)
-  for (const dy of [0.82, -0.82]) {
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 5), m.pole)
-    r.rotation.z = Math.PI / 2; r.position.set(x + s * 0.3, y0 + 3.2 + dy, z); group.add(r)
+  // a lit sign box on the pole at eye level (the street's name and the block), as in the photo
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.95, 0.3), m.signBox)
+  box.position.set(x + s * 0.17, y0 + 2.35, z); group.add(box)
+  for (const dz of [-1, 1]) {
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.86), m.banner)
+    face.position.set(x + s * 0.17, y0 + 2.35, z + dz * 0.152); face.rotation.y = dz > 0 ? 0 : Math.PI
+    group.add(face)
+  }
+  // flowers tied to the pole
+  if (rnd() < 0.6) {
+    const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), m.flowers)
+    f.position.set(x - s * 0.05, y0 + 1.3 + rnd() * 0.4, z); f.scale.set(0.8, 1.3, 0.8); group.add(f)
   }
 }
 function utilityPole(group, x, z, m, H = 11.5) {
@@ -110,15 +114,17 @@ export function buildLamps() {
     pole: paint(0x4a3a2e, { rough: 0.5, metal: 0.3, name: 'lampPole', weather: { grime: 0.3 } }),
     frame: paint(0x3a2e25, { rough: 0.5, metal: 0.3, name: 'lampFrame' }),
     glow: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xfff1da, emissiveIntensity: 3.2, side: THREE.DoubleSide, name: 'lampGlow' }),
-    banner: new THREE.MeshStandardMaterial({ map: bannerTexture(), roughness: 0.8, name: 'banner' }),
+    banner: new THREE.MeshStandardMaterial({ map: bannerTexture(), emissive: 0xffffff, emissiveMap: bannerTexture(), emissiveIntensity: 0.9, roughness: 0.8, name: 'banner' }),
+    signBox: paint(0x3a332c, { rough: 0.5, metal: 0.3, name: 'signBox' }),
+    flowers: new THREE.MeshStandardMaterial({ color: 0xd88fb8, roughness: 0.9, name: 'poleFlowers' }),
     concrete: M.concrete(), steel: M.galvanised(),
     insulator: paint(0x8a8f8c, { rough: 0.3, name: 'insulator' }),
     cable: M.cable(),
   }
   // ornamental lamps: both sides, staggered, every 13 m
-  for (let z = STREET.z1 - 6, i = 0; z > STREET.z0 + 10; z -= 13, i++) {
+  for (let z = STREET.z1 - 6, i = 0; z > STREET.z0 + 10; z -= 18, i++) {
     streetLamp(group, -(ROAD_HALF + 0.55), z - (i % 2) * 2, -1, m)
-    streetLamp(group, ROAD_HALF + 0.55, z - 6.5 - (i % 2) * 2, 1, m)
+    streetLamp(group, ROAD_HALF + 0.55, z - 9 - (i % 2) * 2, 1, m)
   }
   // utility poles on both pavements at the shop line, every ~32 m, and their lines
   for (const side of [-1, 1]) {

@@ -28,12 +28,12 @@ function kerb(x, z0, z1, mat) {
 // Paving: red-brown concrete blocks in a running bond, some faded and patched.
 function pavingMaterial() {
   const t = canvasTexture(512, 512, (c, w, h) => {
-    c.fillStyle = '#8a4a42'; c.fillRect(0, 0, w, h)
+    c.fillStyle = '#7a5a56'; c.fillRect(0, 0, w, h)
     const bw = 64, bh = 32
     for (let y = 0; y < h; y += bh) for (let x = -bw; x < w; x += bw) {
       const ox = (y / bh) % 2 ? bw / 2 : 0
       const v = 0.82 + Math.random() * 0.3
-      c.fillStyle = `rgb(${142 * v | 0},${92 * v | 0},${88 * v | 0})`
+      c.fillStyle = `rgb(${140 * v | 0},${108 * v | 0},${106 * v | 0})`
       c.fillRect(x + ox + 1, y + 1, bw - 2, bh - 2)
     }
     for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2) }

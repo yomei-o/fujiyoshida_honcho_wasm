@@ -189,7 +189,7 @@ if (ATMOS) {
     const fade = sstep(0.02, 0.12, y) * sstep(0.08, 0.35, near)
     const d = Math.min(1.8, Math.max(0.6, lp / Math.max(1e-6, lowAt(x, y, z))))
     // midday: only the brighter clouds, as thin white streaks over a clear blue sky
-    const cloud = DAY || process.env.EVE ? Math.max(1, Math.pow(d, (DAY ? 1.1 : 1.5) * fade)) : Math.pow(d, 0.85 * fade)
+    const cloud = process.env.EVE ? 1 : DAY ? Math.max(1, Math.pow(d, (DAY ? 1.1 : 1.5) * fade)) : Math.pow(d, 0.85 * fade)
     // Cloud light: warm toward the sun.
     const warm = Math.max(0, cloud - 1) * (1 - sstep(0.2, 1.2, near))
     c = c.map((v, k) => v * cloud * (1 + warm * [0.35, 0.1, -0.15][k]))
@@ -213,13 +213,19 @@ if (ATMOS) {
       const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
       const t = Math.pow(Math.max(y, 0), 0.33)
       const toward = Math.max(0, (x * SUN.x + z * SUN.z) / Math.max(1e-6, Math.hypot(x, z) * Math.hypot(SUN.x, SUN.z)))
-      const hor = [1.0, 0.66 + 0.06 * toward, 0.42 - 0.12 * toward]   // Fujiyoshida dusk: peach-orange
-      let g = [hor[0] + (0.42 - hor[0]) * t, hor[1] + (0.58 - hor[1]) * t, hor[2] + (0.95 - hor[2]) * t]
-      const cl = Math.min(1, Math.max(0, cloud - 1) * 2.5)
+      // Fujiyoshida winter dusk (photo): a clear sky, pale peach-yellow along the horizon,
+      // grey-blue overhead, no clouds
+      const te = Math.min(1, Math.pow(Math.max(y, 0) / 0.45, 0.8))   // the glow reaches ~25 degrees up
+      // three stops (orange at the horizon, warm yellow, pale cyan-blue overhead): a straight
+      // blend of orange and blue goes grey in between
+      const hor = [1.0, 0.45 + 0.03 * toward, 0.12 - 0.03 * toward], mid = [1.0, 0.74, 0.34], top = [0.5, 0.72, 1.0]
+      const lerp3 = (a, b, s) => a.map((v, k) => v + (b[k] - v) * s)
+      let g = te < 0.45 ? lerp3(hor, mid, te / 0.45) : lerp3(mid, top, (te - 0.45) / 0.55)
+      const cl = 0
       const cc = [1.0, 0.36 + 0.2 * t, 0.12 + 0.4 * t]
       g = g.map((v, k) => v + (cc[k] - v) * cl)
       const gl = 0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2]
-      c = g.map(v => v * lum / gl * (1 + 0.7 * cl * (1 - t * 0.6)) * (0.55 + 0.45 * (1 - t)))
+      c = g.map(v => v * lum / gl * (1.5 + 0.3 * (1 - te)))
     }
     const below = sstep(0.0, -0.04, y)
     return c.map((v, k) => v + ([0.05, 0.075, 0.095][k] - v) * below)
