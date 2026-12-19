@@ -374,6 +374,47 @@ export function buildShops() {
         sign.position.set(xf - side * 0.55, y0 + 4.2 + 1.7, zc + (rnd() - 0.5) * w * 0.5)
         group.add(sign)
       }
+      // upper-floor clutter (photo): air-conditioner outdoor units, a downpipe, now and then a
+      // balcony with a railing, and a signboard on the roof
+      if (floors >= 2) {
+        const acM = cached('ac', () => paint(0xd9d9d2, { rough: 0.6, name: 'acUnit', weather: { grime: 0.5, streaks: 0.4 } }))
+        const fanM = cached('acFan', () => paint(0x3a3a38, { rough: 0.7, name: 'acFan' }))
+        for (let k = 0, n = Math.floor(rnd() * 3); k < n; k++) {
+          const fl = 1 + Math.floor(rnd() * (floors - 1)), az = z0 + 0.8 + rnd() * (z1 - z0 - 1.6)
+          const ay = y0 + fl * 3 + 0.6 + rnd() * 1.4
+          const u = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 0.8), acM)
+          u.position.set(xf - side * 0.17, ay, az); group.add(u)
+          const f = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12), fanM)
+          f.position.set(xf - side * 0.325, ay, az + 0.1); f.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; group.add(f)
+        }
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, H - 0.2, 6), cached('pipe', () => paint(0x8f8a80, { rough: 0.5, name: 'downpipe' })))
+        pipe.position.set(xf - side * 0.07, y0 + (H - 0.2) / 2, z0 + 0.25); group.add(pipe)
+        if (rnd() < 0.25) {
+          const fl = 1 + Math.floor(rnd() * (floors - 1)), by = y0 + fl * 3 + 0.25
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.15, z1 - z0 - 0.8), cached('balc', () => paint(0xb9b6ae, { rough: 0.8, name: 'balcony', weather: { streaks: 0.6, grime: 0.4 } })))
+          slab.position.set(xf - side * 0.45, by, zc); group.add(slab)
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.0, z1 - z0 - 0.8), cached('rail', () => paint(0x6a6e70, { rough: 0.4, metal: 0.6, name: 'balconyRail' })))
+          rail.position.set(xf - side * 0.88, by + 0.55, zc); group.add(rail)
+          for (let pz = z0 + 0.5; pz < z1 - 0.4; pz += 0.12) {
+            const b = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.9, 0.02), cached('rail', () => null))
+            b.position.set(xf - side * 0.88, by + 0.5, pz); group.add(b)
+          }
+        }
+      }
+      if (rnd() < 0.14) {   // roof signboard facing the street
+        const rt = pick(TRADES)
+        const [rb, rfg] = pick([['#f4f1e8', '#1b2a66'], ['#1d3f7a', '#ffffff'], ['#f6f2e4', '#b0221a']])
+        const rm = cached('r' + rt + rb, () => new THREE.MeshStandardMaterial({ map: signTexture(rt, rb, rfg), roughness: 0.6, name: 'roofSign' }))
+        const L = Math.min(w - 1, 6), ry0 = y0 + H + 0.5, ry1 = ry0 + 1.3, rx = xf + side * 0.6
+        const rp = side < 0
+          ? [[rx, ry0, zc + L / 2], [rx, ry0, zc - L / 2], [rx, ry1, zc - L / 2], [rx, ry1, zc + L / 2]]
+          : [[rx, ry0, zc - L / 2], [rx, ry0, zc + L / 2], [rx, ry1, zc + L / 2], [rx, ry1, zc - L / 2]]
+        group.add(new THREE.Mesh(quad(...rp), rm))
+        for (const dz of [-L / 2 + 0.3, L / 2 - 0.3]) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.8, 0.08), cached('pipe', () => null))
+          leg.position.set(rx + side * 0.1, y0 + H + 0.9, zc + dz); group.add(leg)
+        }
+      }
       // roof clutter: parapet cap and a tank or AC unit now and then
       const cap = new THREE.BoxGeometry(0.3, 0.25, w)
       cap.translate(xf + side * 0.15, y0 + H + 0.12, zc)

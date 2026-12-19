@@ -87,11 +87,29 @@ function utilityPole(group, x, z, m, H = 11.5) {
       tops.push([x + dx, y0 + hy + 0.19, z])
     }
   }
-  // a transformer now and then
-  if (rnd() < 0.35) {
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.85, 14), m.steel)
-    t.position.set(x + 0.4 * Math.sign(-x), y0 + H - 3.2, z); group.add(t)
+  // equipment (photo: most poles carry something): a bank of two or three transformers on a
+  // bracket, or a switch box; a third, short cross-arm; a yellow-and-black guard at the foot
+  const out = Math.sign(-x)
+  if (rnd() < 0.6) {
+    const n = 2 + Math.floor(rnd() * 2)
+    const br = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 1.4), m.steel)
+    br.position.set(x + out * 0.3, y0 + H - 3.75, z); group.add(br)
+    for (let k = 0; k < n; k++) {
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.8, 14), m.steel)
+      t.position.set(x + out * 0.42, y0 + H - 3.3, z + (k - (n - 1) / 2) * 0.52); group.add(t)
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 6), m.insulator)
+      cap.position.set(x + out * 0.42, y0 + H - 2.8, z + (k - (n - 1) / 2) * 0.52); group.add(cap)
+    }
+  } else if (rnd() < 0.5) {
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.5, 0.45), m.steel)
+    sw.position.set(x + out * 0.3, y0 + H - 3.0, z); group.add(sw)
   }
+  if (rnd() < 0.5) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.08), m.steel)
+    arm.position.set(x, y0 + H - 2.2, z); group.add(arm)
+  }
+  const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 1.8, 12, 1, true), m.guard)
+  guard.position.set(x, y0 + 0.9, z); group.add(guard)
   // telecom cables lower down
   for (const hy of [H - 3.8, H - 4.3, H - 5]) tops.push([x + 0.15 * Math.sign(-x), y0 + hy, z])
   // pole step bolts
@@ -100,6 +118,15 @@ function utilityPole(group, x, z, m, H = 11.5) {
     s.rotation.z = Math.PI / 2; s.rotation.y = (hy * 7) % 3; s.position.set(x, y0 + hy, z); group.add(s)
   }
   return tops
+}
+function guardTexture() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128
+  const x = c.getContext('2d')
+  x.fillStyle = '#e0b81e'; x.fillRect(0, 0, 128, 128)
+  x.fillStyle = '#1b1b1b'
+  for (let i = -128; i < 256; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 16, 0); x.lineTo(i + 16 + 64, 128); x.lineTo(i + 64, 128); x.fill() }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2)
+  return t
 }
 function sagWire(a, b, sag, r, mat) {
   const pts = []
@@ -150,6 +177,35 @@ function signals(group, c, m) {
     })
   }
 }
+// Lit signs on the corner buildings of the far junction (photo: the end of the street glows).
+function litSignTexture(text, bg, fg) {
+  const c = document.createElement('canvas'); c.width = 96; c.height = 320
+  const x = c.getContext('2d')
+  x.fillStyle = bg; x.fillRect(0, 0, 96, 320)
+  x.fillStyle = fg; x.font = 'bold 56px "Hiragino Sans", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'
+  const ch = [...text]; ch.forEach((k, i) => x.fillText(k, 48, (i + 0.5) * 320 / ch.length))
+  return new THREE.CanvasTexture(c)
+}
+function junctionLights(group, c, m) {
+  const list = [['居酒屋', '#c21f1a', '#fff3d6'], ['カラオケ', '#f2d21a', '#1a1a1a'], ['薬', '#1a5fb4', '#ffffff'], ['ホテル', '#f4f1e8', '#b0221a'], ['焼肉', '#7a1410', '#ffe9b0'], ['理容', '#f4f1e8', '#1a3f8f']]
+  let k = 0
+  for (const s of [-1, 1]) for (const zs of [1, -1]) {
+    const [t, bg, fg] = list[k++ % list.length]
+    const tex = litSignTexture(t, bg, fg)
+    const mat = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 1.6, roughness: 0.5, name: 'litSign' })
+    const z = c.z + zs * (c.w / 2 + 3 + rnd() * 6), y0 = streetY(z) + 0.15
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.0, 0.25), mat)
+    b.position.set(s * (FRONT_X - 0.55), y0 + 5.2 + rnd(), z); group.add(b)
+  }
+  // pedestrian signals on the near corners, red
+  for (const s of [1, -1]) {
+    const z = c.z + c.w / 2 + 0.8, x = s * (ROAD_HALF + 0.6), y0 = streetY(z) + 0.15
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.7, 0.2), m.signalBox)
+    box.position.set(x, y0 + 2.8, z - 0.15); box.rotation.y = Math.PI / 2; group.add(box)
+    const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), m.red)
+    lamp.position.set(x + (s > 0 ? -0.11 : 0.11), y0 + 2.95, z - 0.15); lamp.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; group.add(lamp)
+  }
+}
 const dims = new Map()
 const cachedDim = c => dims.get(c) ?? (dims.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.3, name: 'signalOff' })), dims.get(c))
 export function buildLamps() {
@@ -165,6 +221,7 @@ export function buildLamps() {
     concrete: paint(0xa3a6a6, { rough: 0.8, name: 'polConcrete', weather: { grime: 0.4, streaks: 0.3 } }), steel: M.galvanised(),
     insulator: paint(0x8a8f8c, { rough: 0.3, name: 'insulator' }),
     cable: M.cable(),
+    guard: new THREE.MeshStandardMaterial({ map: guardTexture(), roughness: 0.6, side: THREE.DoubleSide, name: 'poleGuard' }),
     signPole: paint(0x8a9094, { rough: 0.5, metal: 0.5, name: 'signPole', weather: { grime: 0.3 } }),
     signBack: paint(0x5e666c, { rough: 0.6, metal: 0.4, name: 'signBack', weather: { streaks: 0.4 } }),
     signalBox: paint(0x3a3f44, { rough: 0.5, metal: 0.3, name: 'signalBox' }),
@@ -173,7 +230,7 @@ export function buildLamps() {
   // overhead signs beyond the first crossing and further up (photo)
   overheadSign(group, CROSS[0].z - CROSS[0].w / 2 - 6, m)
   overheadSign(group, CROSS[1].z - CROSS[1].w / 2 - 6, m, 0.9)
-  for (const c of CROSS) if (c.signals) signals(group, c, m)
+  for (const c of CROSS) if (c.signals) { signals(group, c, m); junctionLights(group, c, m) }
   // ornamental lamps: both sides, staggered, every 13 m
   for (let z = STREET.z1 - 6, i = 0; z > STREET.z0 + 10; z -= 18, i++) {
     const za = z - (i % 2) * 2, zb = z - 9 - (i % 2) * 2
