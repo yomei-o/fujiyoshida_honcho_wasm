@@ -364,14 +364,17 @@ export function buildShops() {
       // projecting vertical sign on some upper floors
       if (rnd() < 0.4) {
         const vt = pick(TRADES)
-        const [b2, f2] = pick([['#f3efe4', '#1d2a55'], ['#2a5a8a', '#ffffff'], ['#f6f1e2', '#a31d14'], ['#1d4a2a', '#f6f1e2']])
+        // photo: mostly white boards with black or dark-green lettering, now and then a maroon
+        // board with gold lettering
+        const [b2, f2] = pick([['#f6f4ee', '#1a1a1a'], ['#f6f4ee', '#1f4a2a'], ['#f6f4ee', '#1a1a1a'], ['#5a1612', '#e8c66a'], ['#f3efe4', '#1d2a55'], ['#2a5a8a', '#ffffff']])
         const vm = cached('v' + vt + b2, () => new THREE.MeshStandardMaterial({ map: verticalSignTexture(vt, b2, f2), roughness: 0.6, name: 'vsign' }))
-        const box = new THREE.BoxGeometry(0.9, 3.4, 0.25)
+        const tall = floors >= 3 && rnd() < 0.5, VH = tall ? 4.8 : 3.4
+        const box = new THREE.BoxGeometry(0.9, VH, 0.25)
         // UVs: the sign texture on both broad faces (±Z), plain edges
         const uv = box.attributes.uv
         for (let i = 0; i < uv.count; i++) if (i < 16) uv.setXY(i, 0.02, 0.02)
         const sign = new THREE.Mesh(box, vm)
-        sign.position.set(xf - side * 0.55, y0 + 4.2 + 1.7, zc + (rnd() - 0.5) * w * 0.5)
+        sign.position.set(xf - side * 0.55, y0 + 4.2 + VH / 2, zc + (rnd() - 0.5) * w * 0.5)
         group.add(sign)
       }
       // upper-floor clutter (photo): air-conditioner outdoor units, a downpipe, now and then a
