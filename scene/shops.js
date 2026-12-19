@@ -381,8 +381,9 @@ export function buildShops() {
         group.add(new THREE.Mesh(quad(...vp, [0, 0, rep, 0, rep, 0.3, 0, 0.3]), am))
         // pipe frame: posts at the kerb, a front beam, rafters back to the wall
         for (let pz = z0 + 0.15; pz < z1; pz += Math.max(1, (z1 - z0 - 0.3) / Math.ceil((z1 - z0) / 3.6))) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, yo - y0 - 0.32, 8), frame)
-          post.position.set(xo + side * 0.03, (y0 + yo - 0.32) / 2, pz); group.add(post)
+          // cantilevered from the wall (photo: no posts at the kerb): a diagonal strut under each rafter
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, Math.hypot(xf - xo, 0.9) * 0.6, 6), frame)
+          st.position.set(xf + (xo - xf) * 0.3, ya - 0.75, pz); st.rotation.z = Math.atan2(0.9, xo - xf) + Math.PI / 2 * (side > 0 ? 1 : -1) * 0; st.lookAt(xf + (xo - xf) * 0.6, ya - 0.2, pz); st.rotateX(Math.PI / 2); group.add(st)
           const raf = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, Math.hypot(xf - xo, ya - yo), 6), frame)
           raf.position.set((xf + xo) / 2, (ya + yo) / 2 - 0.06, pz)
           raf.lookAt(xo, yo - 0.06, pz); raf.rotateX(Math.PI / 2); group.add(raf)
