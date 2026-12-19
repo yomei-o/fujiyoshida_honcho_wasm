@@ -45,6 +45,40 @@ function facadeTextures() {
     t.wrapS = t.wrapT = THREE.RepeatWrapping
     designs.push(t)
   }
+  // 6-8: 看板建築 (the whole upper front a flat board with the shop's name; tinted by the wall
+  // colour, so drawn light), 9: small square mosaic tiles, 10: corrugated metal siding,
+  // 11: dark wooden boards with lattice windows (these three carry their own colour)
+  for (const name of ['山 田 商 店', '丸 一 屋', '中 村 呉 服 店']) {
+    designs.push(canvasTexture(512, 384, (c, w, h) => {
+      c.fillStyle = '#f4f2ec'; c.fillRect(0, 0, w, h)
+      c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 8; c.strokeRect(20, 30, w - 40, h * 0.42)
+      c.fillStyle = 'rgba(40,40,40,.85)'; c.font = 'bold 74px "Hiragino Mincho ProN", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+      c.fillText(name, w / 2, 30 + h * 0.21)
+      for (let i = 0; i < 3; i++) { c.fillStyle = '#3a4048'; c.fillRect(40 + i * 160, h * 0.6, 110, h * 0.26); c.fillStyle = '#c8c8c0'; c.fillRect(93 + i * 160, h * 0.6, 4, h * 0.26) }
+      for (let i = 0; i < 400; i++) { c.fillStyle = `rgba(60,50,40,${rnd() * 0.06})`; c.fillRect(rnd() * w, rnd() * h, 3, 8) }
+    }))
+  }
+  designs.push(canvasTexture(512, 384, (c, w, h) => {   // mosaic tiles
+    for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) { const v = 200 + rnd() * 30; c.fillStyle = `rgb(${v - 30 | 0},${v - 5 | 0},${v + 15 | 0})`; c.fillRect(x, y, 7, 7) }
+    for (let f = 0; f < 2; f++) for (let i = 0; i < 2; i++) {
+      const x = 60 + i * 240, y = 30 + f * 192
+      c.fillStyle = '#2d3640'; c.beginPath(); c.moveTo(x, y + 140); c.lineTo(x, y + 50); c.arc(x + 75, y + 50, 75, Math.PI, 0); c.lineTo(x + 150, y + 140); c.fill()   // arched window
+      c.fillStyle = '#c8ccce'; c.fillRect(x + 73, y, 4, 140)
+    }
+  }))
+  designs.push(canvasTexture(512, 384, (c, w, h) => {   // corrugated siding
+    for (let x = 0; x < w; x += 10) { const g = c.createLinearGradient(x, 0, x + 10, 0); g.addColorStop(0, '#7f8a8c'); g.addColorStop(0.5, '#b4bcbd'); g.addColorStop(1, '#7f8a8c'); c.fillStyle = g; c.fillRect(x, 0, 10, h) }
+    for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(120,70,40,${rnd() * 0.25})`; c.fillRect(rnd() * w, rnd() * h, 4, 20 + rnd() * 40) }   // rust streaks
+    for (const x of [70, 330]) { c.fillStyle = '#e8e6de'; c.fillRect(x - 6, 90, 132, 112); c.fillStyle = '#323a42'; c.fillRect(x, 96, 120, 100) }
+  }))
+  designs.push(canvasTexture(512, 384, (c, w, h) => {   // dark wooden boards, lattice windows
+    for (let y = 0; y < h; y += 16) { c.fillStyle = `rgb(${70 + rnd() * 16 | 0},${50 + rnd() * 10 | 0},${36 | 0})`; c.fillRect(0, y, w, 15) }
+    for (const x of [60, 300]) {
+      c.fillStyle = '#2a1e16'; c.fillRect(x, 90, 150, 120)
+      c.fillStyle = '#8a6a48'; for (let k = 0; k < 150; k += 14) c.fillRect(x + k, 90, 4, 120); for (let k = 0; k < 120; k += 30) c.fillRect(x, 90 + k, 150, 4)
+    }
+  }))
+  designs.slice(6).forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping })
   return designs
 }
 // Street-level fronts: 4 m wide, 2.7 m tall. 0-3 lit shops seen through the glass (a dim warm
@@ -267,12 +301,13 @@ export function buildShops() {
       // upper facade (just proud of the body face)
       const fi = Math.floor(rnd() * facades.length)
       const fm = cached('fa' + fi + wallC, () => {
-        const m = new THREE.MeshStandardMaterial({ map: facades[fi], color: wallC, roughness: 0.85, name: 'facade' })
+        const m = new THREE.MeshStandardMaterial({ map: facades[fi], color: fi >= 9 ? 0xffffff : wallC, roughness: 0.85, name: 'facade' })
         m.userData.weather = { streaks: 0.6, grime: 0.4 }
         return m
       })
       const fx = xf - side * 0.02, yb = y0 + 3.6, yt = y0 + H - 0.4
-      const uu = w / 8, vv = (yt - yb) / 6
+      const kb = fi >= 6 && fi <= 8   // 看板建築: one board over the whole front, not tiled
+      const uu = kb ? 1 : w / 8, vv = kb ? 1 : (yt - yb) / 6
       const pts = side < 0
         ? [[fx, yb, z1], [fx, yb, z0], [fx, yt, z0], [fx, yt, z1]]
         : [[fx, yb, z0], [fx, yb, z1], [fx, yt, z1], [fx, yt, z0]]
