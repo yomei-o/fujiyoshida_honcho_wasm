@@ -329,8 +329,13 @@ export function buildShops() {
         const pz = z0 + 0.6 + rnd() * (z1 - z0 - 1.2), px = xf - side * (0.35 + rnd() * 0.3)
         const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.35, 10), planter)
         pot.position.set(px, y0 + 0.175, pz); group.add(pot)
-        const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17 + rnd() * 0.08, 1), rnd() < 0.5 ? blossom : leaves)
-        bush.position.set(px, y0 + 0.45, pz); bush.scale.y = 0.9 + rnd() * 0.4; group.add(bush)
+        // a low mound of leaves with small blooms dotted over it (not a ball)
+        const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), leaves)
+        bush.position.set(px, y0 + 0.4, pz); bush.scale.set(1.1, 0.6, 1.1); group.add(bush)
+        if (rnd() < 0.6) for (let q = 0; q < 6; q++) {
+          const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035 + rnd() * 0.02, 0), blossom)
+          f.position.set(px + (rnd() - 0.5) * 0.3, y0 + 0.45 + rnd() * 0.12, pz + (rnd() - 0.5) * 0.3); group.add(f)
+        }
       }
       // fascia sign above the shopfront
       const trade = pick(TRADES)
