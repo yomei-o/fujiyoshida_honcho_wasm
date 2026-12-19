@@ -143,7 +143,7 @@ struct Shadow {
 struct Light {
   Vec3 sunDir,sunRadiance;     // SUN_DIR, SUN_COLOR * SUN_INTENSITY
   float giStrength=.6f;
-  float hazeDensity=.000003f,mistDensity=.000012f,mistHeight=40,seaLevel=0;
+  float hazeDensity=.000002f,mistDensity=.000006f,mistHeight=40,seaLevel=0;
 };
 
 // Triangles for the GI bake (Scene::keepRaw).

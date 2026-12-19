@@ -21,12 +21,12 @@ namespace {
 // scene/world.js
 const float EYE=1.62f,ROAD_HALF=3.5f,FRONT_X=6.5f,GRADE=.022f;
 float groundHeight(float x,float z){return -z*GRADE+(std::fabs(x)>ROAD_HALF?.15f:0.f);}
-bool walkable(float x,float z){return z>-640&&z<38&&std::fabs(x)<FRONT_X-.4f;}
+bool walkable(float x,float z){return z>-640&&z<168&&std::fabs(x)<FRONT_X-.4f;}
 
 struct Walk {
-  float px=.3f,pz=36;
+  float px=.3f,pz=150;
   float vx=0,vz=0;
-  float yaw=0,pitch=.06f;
+  float yaw=0,pitch=.17f;
   float eye=0,cycle=0,weight=0;
   bool keys[16]={};
 };

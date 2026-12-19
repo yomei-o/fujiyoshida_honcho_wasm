@@ -192,7 +192,7 @@ int main(int argc,char** argv){
   const Light& L=s.light;
   // scene GI grid (the three.js version's gi.js GRID)
   const int CX=72,CY=18,CZ=124;
-  const Vec3 ORIGIN{-36,-1.5f,-96};   // the street around the start (the renderer reads it from gi.bin)
+  const Vec3 ORIGIN{-36,-5.5f,40};   // the street around the start (the renderer reads it from gi.bin)
   const float PITCH=1;
   const Vec3 axes[6]={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
   size_t n=(size_t)CX*CY*CZ*6;

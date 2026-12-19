@@ -14,7 +14,7 @@ function vnoise(x, y, s) {
 function fbm(x, y, s, o = 5) { let a = 0, amp = 0.5, f = 1; for (let i = 0; i < o; i++) { a += amp * vnoise(x * f, y * f, s + i); amp *= 0.5; f *= 2.03 } return a }
 
 function fujiMesh() {
-  const R = 17500, NR = 240, NS = 900, pos = [], col = [], idx = []
+  const R = 9800, NR = 240, NS = 900, pos = [], col = [], idx = []
   for (let i = 0; i <= NR; i++) {
     const r = Math.pow(i / NR, 1.6) * R          // denser near the summit
     for (let j = 0; j < NS; j++) {
@@ -23,27 +23,35 @@ function fujiMesh() {
       // concave profile with a slight crater rim and flat summit
       // Fuji's profile is close to exponential: ~30 degrees under the summit, flattening into a
       // long concave apron (the town sits on its far end)
-      const Rs = 3600, e = rr => (Math.exp(-rr / Rs) - Math.exp(-R / Rs)) / (1 - Math.exp(-R / Rs))
-      let h = FUJI.h * e(Math.max(r, 380) - 380 * 0.6) / e(380 * 0.4)
-      if (r < 380) h -= 70 * (1 - r / 380)        // the crater
+      const Rs = 3700, e = rr => (Math.exp(-rr / Rs) - Math.exp(-R / Rs)) / (1 - Math.exp(-R / Rs))
+      // a broad, nearly flat summit (~1.4 km across) with the crater rim, then the flanks
+      const top = 700
+      let h = FUJI.h * e(Math.max(r, top) - top * 0.85) / e(top * 0.15)
+      if (r < top) h = FUJI.h - 25 * Math.pow(r / top, 2) + 20 * (vnoise(a * 9, 0, 4) - 0.5) - (r < 300 ? 60 * (1 - r / 300) : 0)
       // radial gullies (erosion valleys running down the cone), stronger mid-slope
       // sharp ridges between the gullies (ridged noise stretched down the slope), finer near
       // the top, plus the big valleys
-      const g = fbm(a * 46, r * 0.0012, 3, 4), g2 = vnoise(a * 140, r * 0.004, 9), g3 = vnoise(a * 320, r * 0.009, 13)
+      // gully noise across the slope in metres (arc length), so it does not crowd into a star
+      // toward the summit
+      const arc = a * Math.max(r, 900)
+      const g = fbm(arc / 900, r * 0.0012, 3, 4), g2 = vnoise(arc / 260, r * 0.002, 9), g3 = vnoise(arc / 110, r * 0.005, 13)
       const ridge = 1 - Math.abs(g2 * 2 - 1)
       const gully = (Math.abs(g - 0.5) * 2) * 0.5 + ridge * 0.35 + g3 * 0.15
-      const amp = 120 * Math.sin(Math.min(1, t * 2.2) * Math.PI) + 18
+      const amp = 230 * Math.sin(Math.min(1, t * 2.2) * Math.PI) * Math.min(1, r / 1200) + 10
       h -= (1 - gully) * amp
       const x = FUJI.x + ca * r, z = FUJI.z + sa * r
       // the town sits on the mountain's lower apron: keep the near part of the cone below it
       pos.push(x, h - 30 - 120 * Math.max(0, (t - 0.8) / 0.2), z)
       // snow: above ~1,250 m over the town, lower in the gullies, patchy at its edge
       const sg = (Math.abs(g - 0.5) * 2) * 0.7 + ridge * 0.3   // snow follows the big gullies only
-      const snowLine = 1650 - (1 - sg) * 800 + (fbm(a * 8, r * 0.0008, 17, 3) - 0.5) * 200
-      const snow = Math.min(1, Math.max(0, (h - snowLine) / 120))
-      const rock = [0.16, 0.2, 0.3], forest = [0.06, 0.11, 0.24]
+      const snowLine = 2050 - (1 - sg) * 700 + (fbm(a * 8, r * 0.0008, 17, 3) - 0.5) * 200
+      let snow = Math.min(1, Math.max(0, (h - snowLine) / 120))
+      // below ~2,400 m over the town the snow breaks into streaks: rock shows on the ribs
+      const streak = vnoise(arc / 70, r * 0.003, 21)
+      snow *= 1 - Math.min(1, Math.max(0, (2450 - h) / 500)) * (streak > 0.55 ? 0.85 : 0)
+      const rock = [0.2, 0.26, 0.4], forest = [0.1, 0.18, 0.36]
       const low = t > 0.42 ? forest : rock.map((v, k) => v + (forest[k] - v) * Math.min(1, Math.max(0, (t - 0.32) / 0.1)))
-      const s = [0.97, 0.98, 1.0]
+      const s = [0.82, 0.84, 0.88]
       col.push(...low.map((v, k) => v + (s[k] - v) * snow))
     }
   }
@@ -64,7 +72,7 @@ function fujiMesh() {
 // Wooded foothills between the town and the mountain (2-9 km), dark against the snow.
 function foothills() {
   const pos = [], col = [], idx = []
-  const NX = 220, NZ = 60, x0 = -9000, x1 = 9000, z0 = -9500, z1 = -1200
+  const NX = 220, NZ = 60, x0 = -9000, x1 = 9000, z0 = -8200, z1 = -1200
   for (let i = 0; i <= NZ; i++) for (let j = 0; j <= NX; j++) {
     const x = x0 + (x1 - x0) * j / NX, z = z0 + (z1 - z0) * i / NZ
     const d = (z1 - z) / (z1 - z0)
