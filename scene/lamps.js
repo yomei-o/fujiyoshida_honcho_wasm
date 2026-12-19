@@ -246,15 +246,16 @@ export function buildLamps() {
       if (inCross(z, 1.5)) z -= 14
       const x = side * (ROAD_HALF + 0.3)
       const tops = utilityPole(group, x, z, m, 10.5 + rnd() * 2)
-      if (prev) prev.forEach((a, k) => group.add(sagWire(a, tops[k], 0.35 + k * 0.05, k < 6 ? 0.012 : 0.022, m.cable)))
+      if (prev) prev.forEach((a, k) => group.add(sagWire(a, tops[k], 0.45 + k * 0.08 + rnd() * 0.2, k < 6 ? 0.012 : 0.026, m.cable)))
       // service drops to the shops and a line across the street now and then
       for (let k = 0; k < 2; k++) {
         const a = tops[6 + k], zz = z + (rnd() - 0.5) * 14
         group.add(sagWire(a, [side * (FRONT_X + 0.2), streetY(zz) + 5.5 + rnd(), zz], 0.3, 0.01, m.cable))
       }
-      if (rnd() < 0.55) {
-        const a = tops[Math.floor(rnd() * 6)], zz = z - 4 - rnd() * 18
-        group.add(sagWire(a, [-side * (ROAD_HALF + 0.3), streetY(zz) + 8 + rnd() * 2, zz], 0.6, 0.012, m.cable))
+      // lines across the street, at slants, sagging (photo: a tangle overhead)
+      for (let k = 0, n = rnd() < 0.8 ? 1 + Math.floor(rnd() * 3) : 0; k < n; k++) {
+        const a = tops[Math.floor(rnd() * tops.length)], zz = z - 3 - rnd() * 25
+        group.add(sagWire(a, [-side * (ROAD_HALF + 0.3), streetY(zz) + 6 + rnd() * 4, zz], 0.6 + rnd() * 0.8, k ? 0.012 : 0.02, m.cable))
       }
       prev = tops
     }
