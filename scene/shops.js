@@ -4,7 +4,7 @@
 // Shop names are generic trade names, not those of real shops.
 import * as THREE from 'three'
 import { paint, canvasTexture, uvMetres } from './materials.js'
-import { FRONT_X, STREET, streetY } from './world.js'
+import { FRONT_X, ROAD_HALF, STREET, streetY } from './world.js'
 
 let seed = 7
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
@@ -71,7 +71,8 @@ function verticalSignTexture(text, bg, fg) {
 }
 function stripeTexture(a, b) {
   const t = canvasTexture(128, 64, (c, w, h) => {
-    for (let x = 0; x < w; x += 16) { c.fillStyle = (x / 16) % 2 ? b : a; c.fillRect(x, 0, 16, h) }
+    for (let x = 0; x < w; x += 32) { c.fillStyle = (x / 32) % 2 ? b : a; c.fillRect(x, 0, 32, h) }
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.12)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h)
     for (let i = 0; i < 300; i++) { c.fillStyle = `rgba(40,30,20,${rnd() * 0.08})`; c.fillRect(rnd() * w, rnd() * h, 2, 2) }
   })
   t.wrapS = t.wrapT = THREE.RepeatWrapping
@@ -95,7 +96,7 @@ export function buildShops() {
   const shutter = paint(0x8f9497, { rough: 0.5, metal: 0.4, name: 'shutter', weather: { grime: 0.4 } })
   const glass = paint(0x1d2328, { rough: 0.08, name: 'shopGlass' })
   const interior = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffd9a0, emissiveIntensity: 1.6, name: 'shopLight' })
-  const lantern = new THREE.MeshStandardMaterial({ color: 0x3a0503, emissive: 0xff2a10, emissiveIntensity: 1.1, roughness: 0.6, name: 'chochin' })
+  const lantern = new THREE.MeshStandardMaterial({ color: 0x3a0503, emissive: 0xff2a10, emissiveIntensity: 0.7, roughness: 0.6, name: 'chochin' })
   const lanternCap = paint(0x1a1a1a, { rough: 0.6, name: 'lanternCap' })
   const frame = paint(0x55504a, { rough: 0.6, metal: 0.3, name: 'awningFrame' })
   const lanternGeo = new THREE.SphereGeometry(0.22, 12, 8).scale(1, 1.35, 1)
@@ -151,43 +152,57 @@ export function buildShops() {
         ? [[fxx, fy0, sz1], [fxx, fy0, sz0], [fxx, fy1, sz0], [fxx, fy1, sz1]]
         : [[fxx, fy0, sz0], [fxx, fy0, sz1], [fxx, fy1, sz1], [fxx, fy1, sz0]]
       group.add(new THREE.Mesh(quad(...fp), sm))
-      // awning: striped canvas from the fascia out over the pavement, with a valance
-      if (rnd() < 0.8) {
+      // The simple arcade over the pavement (as along the real street): pleated striped canvas
+      // sloping from above the fascia out to the kerb on a pipe frame, a valance along its
+      // front edge, red paper lanterns hanging under it.
+      {
         const si = Math.floor(rnd() * stripes.length)
         const am = cached('aw' + si, () => {
-          const m = new THREE.MeshStandardMaterial({ map: stripes[si], roughness: 0.9, side: THREE.DoubleSide, name: 'awning' })
-          m.userData.weather = { grime: 0.5, streaks: 0.3 }
+          const m = new THREE.MeshStandardMaterial({ map: stripes[si], roughness: 0.9, side: THREE.DoubleSide, name: 'arcade' })
+          m.userData.weather = { grime: 0.6, streaks: 0.3 }
           return m
         })
-        const out = 1.7, ya = y0 + 2.8, yo = y0 + 2.35, xo = xf - side * out
-        const rep = w / 1.0
-        const ap = side > 0
-          ? [[xf, ya, z1], [xf, ya, z0], [xo, yo, z0], [xo, yo, z1]]
-          : [[xf, ya, z0], [xf, ya, z1], [xo, yo, z1], [xo, yo, z0]]
-        group.add(new THREE.Mesh(quad(...ap, [0, 0, rep, 0, rep, 1, 0, 1]), am))
-        const vp = side > 0
-          ? [[xo, yo - 0.3, z1], [xo, yo - 0.3, z0], [xo, yo, z0], [xo, yo, z1]]
-          : [[xo, yo - 0.3, z0], [xo, yo - 0.3, z1], [xo, yo, z1], [xo, yo, z0]]
+        const xo = side * (ROAD_HALF + 0.75)                 // front edge, just inside the kerb
+        const ya = y0 + 3.55 + rnd() * 0.15, yo = y0 + 2.9 + rnd() * 0.1
+        // pleats every 0.25 m across the run (z), each a shallow V
+        const P = Math.max(2, Math.round((z1 - z0) / 0.25)), pos = [], uv = [], idx = []
+        for (let k = 0; k <= P * 2; k++) {
+          const z = z0 + (z1 - z0) * k / (P * 2), dip = k % 2 ? -0.05 : 0
+          pos.push(xf, ya + dip, z, xo, yo + dip, z)
+          uv.push(k / 2 * 0.25, 0, k / 2 * 0.25, 1)
+        }
+        for (let k = 0; k < P * 2; k++) { const i = k * 2; idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3) }
+        const g = new THREE.BufferGeometry()
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+        g.setIndex(idx); g.computeVertexNormals()
+        group.add(new THREE.Mesh(g, am))
+        // valance: a vertical strip of the same canvas along the front
+        const vp = side < 0
+          ? [[xo, yo - 0.32, z1], [xo, yo - 0.32, z0], [xo, yo, z0], [xo, yo, z1]]
+          : [[xo, yo - 0.32, z0], [xo, yo - 0.32, z1], [xo, yo, z1], [xo, yo, z0]]
+        const rep = (z1 - z0) / 1.0
         group.add(new THREE.Mesh(quad(...vp, [0, 0, rep, 0, rep, 0.3, 0, 0.3]), am))
-        // lanterns along the valance
-        if (rnd() < 0.75) for (let lz = z0 + 0.9; lz < z1 - 0.6; lz += 2.2 + rnd() * 0.8) {
-          const lx = xo + side * 0.25, ly = yo - 0.75
+        // pipe frame: posts at the kerb, a front beam, rafters back to the wall
+        for (let pz = z0 + 0.15; pz < z1; pz += Math.max(1, (z1 - z0 - 0.3) / Math.ceil((z1 - z0) / 3.6))) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, yo - y0 - 0.32, 8), frame)
+          post.position.set(xo + side * 0.03, (y0 + yo - 0.32) / 2, pz); group.add(post)
+          const raf = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, Math.hypot(xf - xo, ya - yo), 6), frame)
+          raf.position.set((xf + xo) / 2, (ya + yo) / 2 - 0.06, pz)
+          raf.lookAt(xo, yo - 0.06, pz); raf.rotateX(Math.PI / 2); group.add(raf)
+        }
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, z1 - z0, 6), frame)
+        beam.rotation.x = Math.PI / 2; beam.position.set(xo + side * 0.03, yo - 0.34, (z0 + z1) / 2); group.add(beam)
+        // lanterns under the canvas, a little in from the front
+        if (rnd() < 0.45) for (let lz = z0 + 1.2 + rnd(); lz < z1 - 0.8; lz += 3.5 + rnd() * 2) {
+          const lx = xo - side * 0.55, ly = yo - 0.55
           const l = new THREE.Mesh(lanternGeo, lantern); l.position.set(lx, ly, lz); group.add(l)
           for (const dy of [0.31, -0.31]) {
             const c = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 10), lanternCap)
             c.position.set(lx, ly + dy, lz); group.add(c)
           }
-          const s = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 4), lanternCap)
-          s.position.set(lx, ly + 0.48, lz); group.add(s)
-        }
-        // frame arms
-        for (const az of [z0 + 0.1, z1 - 0.1]) {
-          const len = Math.hypot(out, ya - yo)
-          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len, 6), frame)
-          arm.position.set((xf + xo) / 2, (ya + yo) / 2 - 0.02, az)
-          arm.rotation.z = side * Math.atan2(out, ya - yo) * -1 + side * Math.PI / 2 * 0
-          arm.lookAt(xo, yo, az); arm.rotateX(Math.PI / 2)
-          group.add(arm)
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.25, 4), lanternCap)
+          st.position.set(lx, ly + 0.45, lz); group.add(st)
         }
       }
       // projecting vertical sign on some upper floors

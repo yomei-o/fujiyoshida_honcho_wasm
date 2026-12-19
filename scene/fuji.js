@@ -14,9 +14,9 @@ function vnoise(x, y, s) {
 function fbm(x, y, s, o = 5) { let a = 0, amp = 0.5, f = 1; for (let i = 0; i < o; i++) { a += amp * vnoise(x * f, y * f, s + i); amp *= 0.5; f *= 2.03 } return a }
 
 function fujiMesh() {
-  const R = 17500, NR = 150, NS = 480, pos = [], col = [], idx = []
+  const R = 17500, NR = 240, NS = 900, pos = [], col = [], idx = []
   for (let i = 0; i <= NR; i++) {
-    const r = Math.pow(i / NR, 1.35) * R          // denser near the summit
+    const r = Math.pow(i / NR, 1.6) * R          // denser near the summit
     for (let j = 0; j < NS; j++) {
       const a = j / NS * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a)
       const t = r / R
@@ -27,19 +27,23 @@ function fujiMesh() {
       let h = FUJI.h * e(Math.max(r, 380) - 380 * 0.6) / e(380 * 0.4)
       if (r < 380) h -= 70 * (1 - r / 380)        // the crater
       // radial gullies (erosion valleys running down the cone), stronger mid-slope
-      const g = fbm(a * 46, r * 0.0012, 3, 4), g2 = vnoise(a * 140, r * 0.004, 9)
-      const gully = (Math.abs(g - 0.5) * 2) * 0.6 + g2 * 0.4
-      const amp = 90 * Math.sin(Math.min(1, t * 2.2) * Math.PI) + 10
+      // sharp ridges between the gullies (ridged noise stretched down the slope), finer near
+      // the top, plus the big valleys
+      const g = fbm(a * 46, r * 0.0012, 3, 4), g2 = vnoise(a * 140, r * 0.004, 9), g3 = vnoise(a * 320, r * 0.009, 13)
+      const ridge = 1 - Math.abs(g2 * 2 - 1)
+      const gully = (Math.abs(g - 0.5) * 2) * 0.5 + ridge * 0.35 + g3 * 0.15
+      const amp = 120 * Math.sin(Math.min(1, t * 2.2) * Math.PI) + 18
       h -= (1 - gully) * amp
       const x = FUJI.x + ca * r, z = FUJI.z + sa * r
       // the town sits on the mountain's lower apron: keep the near part of the cone below it
       pos.push(x, h - 30 - 120 * Math.max(0, (t - 0.8) / 0.2), z)
       // snow: above ~1,250 m over the town, lower in the gullies, patchy at its edge
-      const snowLine = 1750 - (1 - gully) * 650 + (fbm(a * 20, r * 0.002, 17, 3) - 0.5) * 300
-      const snow = Math.min(1, Math.max(0, (h - snowLine) / 90))
-      const rock = [0.1, 0.1, 0.12], forest = [0.03, 0.045, 0.06]
+      const sg = (Math.abs(g - 0.5) * 2) * 0.7 + ridge * 0.3   // snow follows the big gullies only
+      const snowLine = 1650 - (1 - sg) * 800 + (fbm(a * 8, r * 0.0008, 17, 3) - 0.5) * 200
+      const snow = Math.min(1, Math.max(0, (h - snowLine) / 120))
+      const rock = [0.16, 0.2, 0.3], forest = [0.06, 0.11, 0.24]
       const low = t > 0.42 ? forest : rock.map((v, k) => v + (forest[k] - v) * Math.min(1, Math.max(0, (t - 0.32) / 0.1)))
-      const s = [0.95, 0.96, 0.99]
+      const s = [0.97, 0.98, 1.0]
       col.push(...low.map((v, k) => v + (s[k] - v) * snow))
     }
   }
