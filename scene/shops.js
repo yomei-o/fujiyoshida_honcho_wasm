@@ -4,7 +4,7 @@
 // Shop names are generic trade names, not those of real shops.
 import * as THREE from 'three'
 import { paint, canvasTexture, uvMetres } from './materials.js'
-import { FRONT_X, ROAD_HALF, STREET, streetY } from './world.js'
+import { FRONT_X, ROAD_HALF, STREET, streetY, CROSS } from './world.js'
 
 let seed = 7
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
@@ -161,7 +161,15 @@ export function buildShops() {
     let z = STREET.z1
     while (z > STREET.z0) {
       const w = 5 + rnd() * 5, gap = rnd() < 0.12 ? 1 + rnd() * 2 : 0
-      const z1 = z - gap, z0 = z1 - w, zc = (z0 + z1) / 2
+      let z1 = z - gap, z0 = z1 - w
+      // stop at a cross street and carry on beyond it
+      const cr = CROSS.find(c => z0 < c.z + c.w / 2 + 0.6 && z1 > c.z - c.w / 2 - 0.6)
+      if (cr) {
+        const edge = cr.z + cr.w / 2 + 0.6
+        if (z1 - edge < 3) { z = cr.z - cr.w / 2 - 0.6; continue }
+        z0 = edge
+      }
+      const zc = (z0 + z1) / 2
       z = z0
       const rf = rnd(), floors = rf < 0.12 ? 1 : rf < 0.55 ? 2 : rf < 0.85 ? 3 : 4
       const H = floors * 3.0 + 0.8 + rnd() * 0.8
@@ -296,6 +304,35 @@ export function buildShops() {
         const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.4, 14), cached('tank', () => paint(0xb8bcbd, { rough: 0.5, metal: 0.4, name: 'tank' })))
         tk.position.set(xf + side * (3 + rnd() * 4), y0 + H + 0.7, zc); group.add(tk)
       }
+    }
+  }
+  // buildings along the cross streets, seen down the gaps: plain blocks with a facade
+  for (const c of CROSS) for (const s of [-1, 1]) for (const zs of [1, -1]) {
+    let x = FRONT_X + 0.5
+    while (x < 45) {
+      const w = 6 + rnd() * 6, D = 9 + rnd() * 4, H = (rnd() < 0.5 ? 2 : 3) * 3 + 0.8 + rnd()
+      const zf = c.z + zs * (c.w / 2 + 1.8), zb = zf + zs * D
+      const y0 = streetY(c.z) + 0.15
+      const wallC = pick(wallColors)
+      const wall = cached('w' + wallC, () => paint(wallC, { rough: 0.85, name: 'wall', weather: { streaks: 0.5, grime: 0.4 } }))
+      const g = new THREE.BoxGeometry(w, H + 1, D)
+      g.translate(s * (x + w / 2), y0 + (H - 1) / 2, (zf + zb) / 2)
+      uvMetres(g)
+      group.add(new THREE.Mesh(g, wall))
+      // the facade toward the side street
+      const fi = Math.floor(rnd() * facades.length)
+      const fm = cached('fa' + fi + wallC, () => {
+        const m = new THREE.MeshStandardMaterial({ map: facades[fi], color: wallC, roughness: 0.85, name: 'facade' })
+        m.userData.weather = { streaks: 0.6, grime: 0.4 }
+        return m
+      })
+      const fz = zf - zs * 0.02, xa = s * x, xb = s * (x + w), yb = y0 + 0.4, yt = y0 + H - 0.4
+      const uu = w / 8, vv = (yt - yb) / 6
+      const pts = zs * s > 0
+        ? [[xb, yb, fz], [xa, yb, fz], [xa, yt, fz], [xb, yt, fz]]
+        : [[xa, yb, fz], [xb, yb, fz], [xb, yt, fz], [xa, yt, fz]]
+      group.add(new THREE.Mesh(quad(...pts, [0, 0, uu, 0, uu, vv, 0, vv]), fm))
+      x += w + (rnd() < 0.2 ? 1 + rnd() * 2 : 0)
     }
   }
   return group

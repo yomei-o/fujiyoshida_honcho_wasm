@@ -22,6 +22,18 @@ export const SUN_COLOR = new THREE.Color(1.0, 0.74, 0.5)
 export const SUN_INTENSITY = 7.5
 
 export function streetY(z) { return -z * GRADE }
+// Cross streets (photo: a crossing with a zebra ~170 m ahead, signals far up the street).
+// z = centre, w = width of the side street's carriageway.
+export const CROSS = [{ z: 495, w: 8 }, { z: 240, w: 7 }, { z: -160, w: 11, signals: true }]
+// Spans of the street's length that are not a cross street (for pavements, shop rows, lamps).
+export function inCross(z, pad = 0) { return CROSS.some(c => Math.abs(z - c.z) < c.w / 2 + pad) }
+export function streetSpans(z0, z1, pad = 0) {
+  const cuts = CROSS.map(c => [c.z - c.w / 2 - pad, c.z + c.w / 2 + pad]).sort((a, b) => a[0] - b[0])
+  const out = []; let a = z0
+  for (const [c0, c1] of cuts) { if (c1 <= a || c0 >= z1) continue; if (c0 > a) out.push([a, c0]); a = Math.max(a, c1) }
+  if (a < z1) out.push([a, z1])
+  return out
+}
 export function groundHeight(x, z) {
   return streetY(z) + (Math.abs(x) > ROAD_HALF ? 0.15 : 0)
 }
@@ -29,5 +41,5 @@ export function walkable(x, z) {
   return z > STREET.z0 + 10 && z < STREET.z1 - 2 && Math.abs(x) < FRONT_X - 0.4
 }
 export const VIEWS = {
-  start: { x: 0.3, z: 590, yaw: 0.03, pitch: 0.098, hfov: 20 },
+  start: { x: 1.2, z: 590, yaw: 0.016, pitch: 0.098, hfov: 20 },
 }

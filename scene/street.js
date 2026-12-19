@@ -1,7 +1,7 @@
 // Roadway, pavements, kerbs and markings of 本町通り.
 import * as THREE from 'three'
 import { M, surface, paint, uvMetres, canvasTexture } from './materials.js'
-import { ROAD_HALF, PAVE_W, FRONT_X, STREET, streetY } from './world.js'
+import { ROAD_HALF, PAVE_W, FRONT_X, STREET, streetY, CROSS, streetSpans } from './world.js'
 
 function strip(x0, x1, z0, z1, dy, mat, segZ = 60) {
   const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, 1, segZ).rotateX(-Math.PI / 2)
@@ -60,22 +60,27 @@ function decal(x, z, w, d, mat, ry = 0) {
 }
 function markings(group) {
   const white = '#e9e6dc'
-  // centre line: white dashes 5 m on, 5 m off
-  const dash = markingMaterial((c, w, h) => { c.fillStyle = white; c.fillRect(0, 0, w, h) }, 8, 64)
-  for (let z = STREET.z1 - 4; z > STREET.z0; z -= 10) group.add(decal(0, z - 2.5, 0.15, 5, dash))
-  // edge lines
+  // no centre line on this narrow street (photo); edge lines, broken at the cross streets
   const edge = markingMaterial((c, w, h) => { c.fillStyle = white; c.fillRect(0, 0, w, h) }, 8, 64)
-  for (const s of [-1, 1]) group.add(decal(s * (ROAD_HALF - 0.25), (STREET.z0 + STREET.z1) / 2, 0.15, STREET.z1 - STREET.z0, edge))
+  for (const [a, b] of streetSpans(STREET.z0, STREET.z1, 1))
+    for (const s of [-1, 1]) group.add(decal(s * (ROAD_HALF - 0.25), (a + b) / 2, 0.15, b - a, edge))
   // the crosswalk-ahead diamond (◇) and a zebra crossing further up
   const diamond = markingMaterial((c, w, h) => {
     c.strokeStyle = white; c.lineWidth = 14
     c.beginPath(); c.moveTo(w / 2, 8); c.lineTo(w - 8, h / 2); c.lineTo(w / 2, h - 8); c.lineTo(8, h / 2); c.closePath(); c.stroke()
   }, 128, 512)
-  for (const z of [6, -38]) group.add(decal(-1.75, z, 1.6, 5.5, diamond), decal(1.75, z, 1.6, 5.5, diamond))
   const zebra = markingMaterial((c, w, h) => { c.fillStyle = white; c.fillRect(0, 0, w, h) }, 8, 8)
-  for (let x = -ROAD_HALF + 0.5; x < ROAD_HALF - 0.3; x += 0.9) group.add(decal(x + 0.22, -62, 0.45, 4, zebra))
-  // stop lines
-  for (const z of [-59.2]) group.add(decal(1.75, z, 3.2, 0.4, zebra))
+  for (const c of CROSS) {
+    // a zebra on each side of the junction, the stop line before it, and the ◇ 30 and 50 m
+    // before it, in the lane that drives toward it
+    for (const s of [1, -1]) {
+      const zc = c.z + s * (c.w / 2 + 2.3)
+      for (let x = -ROAD_HALF + 0.5; x < ROAD_HALF - 0.3; x += 0.9) group.add(decal(x + 0.22, zc, 0.45, 3, zebra))
+      const lane = s > 0 ? -1.75 : 1.75
+      group.add(decal(lane, zc + s * 2.4, 3.2, 0.35, zebra))
+      for (const d of [30, 50]) group.add(decal(lane, zc + s * d, 1.6, 5.5, diamond))
+    }
+  }
 }
 export function buildStreet() {
   const group = new THREE.Group()
@@ -85,8 +90,14 @@ export function buildStreet() {
   const pave = pavingMaterial()
   for (const s of [-1, 1]) {
     const [a, b] = s < 0 ? [-FRONT_X, -ROAD_HALF] : [ROAD_HALF, FRONT_X]
-    group.add(strip(a, b, STREET.z0, STREET.z1, 0.15, pave, 120))
-    group.add(kerb(s * (ROAD_HALF + 0.07), STREET.z0, STREET.z1, M.kerb()))
+    for (const [z0, z1] of streetSpans(STREET.z0, STREET.z1)) {
+      group.add(strip(a, b, z0, z1, 0.15, pave, Math.max(4, Math.round((z1 - z0) / 6))))
+      group.add(kerb(s * (ROAD_HALF + 0.07), z0, z1, M.kerb()))
+    }
+  }
+  // the cross streets: carriageway out to either side, with narrow pavements beyond the corners
+  for (const c of CROSS) {
+    for (const s of [-1, 1]) group.add(strip(s < 0 ? -50 : ROAD_HALF, s < 0 ? -ROAD_HALF : 50, c.z - c.w / 2, c.z + c.w / 2, 0, asphalt, 4))
   }
   markings(group)
   // beyond the modelled street: the road carrying on up toward the mountain

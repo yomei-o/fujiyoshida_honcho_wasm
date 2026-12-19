@@ -3,7 +3,7 @@
 // distribution lines, service drops and transformers over the street.
 import * as THREE from 'three'
 import { M, paint } from './materials.js'
-import { ROAD_HALF, FRONT_X, STREET, streetY } from './world.js'
+import { ROAD_HALF, FRONT_X, STREET, streetY, inCross, CROSS } from './world.js'
 
 let seed = 31
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
@@ -66,8 +66,10 @@ function streetLamp(group, x, z, side, m) {
   }
   // flowers tied to the pole
   if (rnd() < 0.6) {
-    const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), m.flowers)
-    f.position.set(x - s * 0.05, y0 + 1.3 + rnd() * 0.4, z); f.scale.set(0.8, 1.3, 0.8); group.add(f)
+    for (let k = 0; k < 5; k++) {   // a spray of small blooms, not a ball
+      const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05 + rnd() * 0.04, 0), m.flowers)
+      f.position.set(x - s * 0.05 + (rnd() - 0.5) * 0.25, y0 + 1.1 + rnd() * 0.7, z + (rnd() - 0.5) * 0.25); group.add(f)
+    }
   }
 }
 function utilityPole(group, x, z, m, H = 11.5) {
@@ -107,6 +109,49 @@ function sagWire(a, b, sag, r, mat) {
   }
   return tubeAlong(pts, r, mat, 4)
 }
+// Overhead direction sign on a cantilever from the right-hand pavement, facing oncoming traffic:
+// from the walker's side only its grey back with the stiffening rails shows (photo).
+function overheadSign(group, z, m, k = 1) {
+  const y0 = streetY(z) + 0.15, x = ROAD_HALF + 0.7, top = 7.4 * k
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, top, 12), m.signPole)
+  pole.position.set(x, y0 + top / 2, z); group.add(pole)
+  const W = 4.6 * k, H = 2.9 * k, cx = 0.6
+  for (const dy of [-0.15, 0.35]) {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, x - cx + W / 2 - 0.3, 8), m.signPole)
+    arm.rotation.z = Math.PI / 2; arm.position.set((x + cx - W / 2 + 0.3) / 2, y0 + top - 0.6 + dy * k, z); group.add(arm)
+  }
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.06), m.signBack)
+  panel.position.set(cx, y0 + top - 0.45 - H / 2 + 0.6, z - 0.12); group.add(panel)
+  for (let i = 0; i < 3; i++) {   // horizontal rails on the back
+    const r = new THREE.Mesh(new THREE.BoxGeometry(W * 0.96, 0.08, 0.08), m.signPole)
+    r.position.set(cx, panel.position.y - H / 2 + H * (0.2 + i * 0.3), z - 0.06); group.add(r)
+  }
+  for (const dx of [-W / 4, W / 4]) {
+    const v = new THREE.Mesh(new THREE.BoxGeometry(0.08, H * 0.95, 0.08), m.signPole)
+    v.position.set(cx + dx, panel.position.y, z - 0.03); group.add(v)
+  }
+}
+// Traffic signals at a junction: a pole on each near-side corner with a horizontal three-lamp
+// head over the road; showing red to the street (photo, far up the street).
+function signals(group, c, m) {
+  for (const s of [1, -1]) {
+    const z = c.z + s * (c.w / 2 + 0.8), x = s * (ROAD_HALF + 0.6), y0 = streetY(z) + 0.15
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 6.2, 10), m.signPole)
+    pole.position.set(x, y0 + 3.1, z); group.add(pole)
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), m.signPole)
+    arm.rotation.z = Math.PI / 2; arm.position.set(x - s * 1.3, y0 + 5.6, z); group.add(arm)
+    const hx = x - s * 2.2, hy = y0 + 5.3
+    const head = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.42, 0.25), m.signalBox)
+    head.position.set(hx, hy, z); group.add(head)
+    ;[[0x2a6a3a, false], [0x6a5a1a, false], [0xff2010, true]].forEach(([col, on], i) => {
+      const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.13, 14), on ? m.red : cachedDim(col))
+      lamp.position.set(hx + (i - 1) * 0.4 * s, hy, z + s * 0.13); lamp.rotation.y = s > 0 ? 0 : Math.PI
+      group.add(lamp)
+    })
+  }
+}
+const dims = new Map()
+const cachedDim = c => dims.get(c) ?? (dims.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.3, name: 'signalOff' })), dims.get(c))
 export function buildLamps() {
   const group = new THREE.Group()
   group.name = 'lamps'
@@ -117,19 +162,29 @@ export function buildLamps() {
     banner: new THREE.MeshStandardMaterial({ map: bannerTexture(), emissive: 0xffffff, emissiveMap: bannerTexture(), emissiveIntensity: 0.9, roughness: 0.8, name: 'banner' }),
     signBox: paint(0x3a332c, { rough: 0.5, metal: 0.3, name: 'signBox' }),
     flowers: new THREE.MeshStandardMaterial({ color: 0xd88fb8, roughness: 0.9, name: 'poleFlowers' }),
-    concrete: M.concrete(), steel: M.galvanised(),
+    concrete: paint(0xa3a6a6, { rough: 0.8, name: 'polConcrete', weather: { grime: 0.4, streaks: 0.3 } }), steel: M.galvanised(),
     insulator: paint(0x8a8f8c, { rough: 0.3, name: 'insulator' }),
     cable: M.cable(),
+    signPole: paint(0x8a9094, { rough: 0.5, metal: 0.5, name: 'signPole', weather: { grime: 0.3 } }),
+    signBack: paint(0x5e666c, { rough: 0.6, metal: 0.4, name: 'signBack', weather: { streaks: 0.4 } }),
+    signalBox: paint(0x3a3f44, { rough: 0.5, metal: 0.3, name: 'signalBox' }),
+    red: new THREE.MeshStandardMaterial({ color: 0x220000, emissive: 0xff2414, emissiveIntensity: 6, name: 'signalRed' }),
   }
+  // overhead signs beyond the first crossing and further up (photo)
+  overheadSign(group, CROSS[0].z - CROSS[0].w / 2 - 6, m)
+  overheadSign(group, CROSS[1].z - CROSS[1].w / 2 - 6, m, 0.9)
+  for (const c of CROSS) if (c.signals) signals(group, c, m)
   // ornamental lamps: both sides, staggered, every 13 m
   for (let z = STREET.z1 - 6, i = 0; z > STREET.z0 + 10; z -= 18, i++) {
-    streetLamp(group, -(ROAD_HALF + 0.55), z - (i % 2) * 2, -1, m)
-    streetLamp(group, ROAD_HALF + 0.55, z - 9 - (i % 2) * 2, 1, m)
+    const za = z - (i % 2) * 2, zb = z - 9 - (i % 2) * 2
+    if (!inCross(za, 1.5)) streetLamp(group, -(ROAD_HALF + 0.55), za, -1, m)
+    if (!inCross(zb, 1.5)) streetLamp(group, ROAD_HALF + 0.55, zb, 1, m)
   }
   // utility poles on both pavements at the shop line, every ~32 m, and their lines
   for (const side of [-1, 1]) {
     let prev = null
     for (let z = STREET.z1 - 2 + side * 5; z > STREET.z0 + 10; z -= 30 + rnd() * 6) {
+      if (inCross(z, 1.5)) z -= 14
       const x = side * (ROAD_HALF + 0.3)
       const tops = utilityPole(group, x, z, m, 10.5 + rnd() * 2)
       if (prev) prev.forEach((a, k) => group.add(sagWire(a, tops[k], 0.35 + k * 0.05, k < 6 ? 0.012 : 0.022, m.cable)))
