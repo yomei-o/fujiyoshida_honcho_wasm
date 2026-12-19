@@ -3,7 +3,7 @@
 // paper lanterns (chochin) hanging from it, and projecting vertical signs on the upper floors.
 // Shop names are generic trade names, not those of real shops.
 import * as THREE from 'three'
-import { paint, canvasTexture, uvMetres } from './materials.js'
+import { M, paint, canvasTexture, uvMetres } from './materials.js'
 import { FRONT_X, ROAD_HALF, STREET, streetY, CROSS } from './world.js'
 
 let seed = 7
@@ -171,11 +171,56 @@ export function buildShops() {
       }
       const zc = (z0 + z1) / 2
       z = z0
+      // now and then a vacant lot: gravel or an asphalt car park, a low block wall at the back,
+      // rope on posts along the front, a car-park sign; the neighbours' bare side walls show
+      if (rnd() < 0.15 && z1 < STREET.z1 - 30) {
+        const y0 = streetY(zc) + 0.15, D = 14 + rnd() * 6, xf = side * FRONT_X, xb = side * (FRONT_X + D)
+        const park = rnd() < 0.55
+        const gm = park ? cached('lotAsphalt', () => M.asphalt()) : cached('lotGravel', () => M.ballast())
+        const gg = new THREE.PlaneGeometry(D, z1 - z0).rotateX(-Math.PI / 2)
+        gg.translate((xf + xb) / 2, y0 + 0.01, zc); uvMetres(gg, 'xz')
+        group.add(new THREE.Mesh(gg, gm))
+        const wallM = cached('blockWall', () => paint(0x9a9890, { rough: 0.9, name: 'blockWall', weather: { grime: 0.5, moss: 0.3, streaks: 0.4 } }))
+        const bw = new THREE.BoxGeometry(0.15, 1.6, z1 - z0); bw.translate(xb, y0 + 0.8, zc); uvMetres(bw)
+        group.add(new THREE.Mesh(bw, wallM))
+        // the next row of houses beyond the lot
+        const hb = new THREE.BoxGeometry(8, 6.5 + rnd() * 3, z1 - z0 + 4)
+        hb.translate(xb + side * 5, y0 + 3.2, zc); uvMetres(hb)
+        group.add(new THREE.Mesh(hb, cached('w' + 0xc8c2b6, () => paint(0xc8c2b6, { rough: 0.85, name: 'wall' }))))
+        // posts and a sagging rope (or chain) along the front
+        const postM = cached('lotPost', () => paint(0xd8d6cc, { rough: 0.6, name: 'lotPost' }))
+        const n = Math.max(2, Math.round((z1 - z0) / 2.5))
+        for (let k = 0; k <= n; k++) {
+          const pz = z0 + 0.3 + (z1 - z0 - 0.6) * k / n
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.7, 8), postM)
+          p.position.set(xf - side * 0.15, y0 + 0.35, pz); group.add(p)
+        }
+        const rope = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, z1 - z0 - 0.6), cached('rope', () => paint(0xc8b020, { rough: 0.7, name: 'rope' })))
+        rope.position.set(xf - side * 0.15, y0 + 0.6, zc); group.add(rope)
+        if (park) {   // a small car-park sign on a post
+          const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8), postM)
+          sp.position.set(xf + side * 0.3, y0 + 1.1, z1 - 0.6); group.add(sp)
+          const sm = cached('lotSign', () => new THREE.MeshStandardMaterial({ map: signTexture('月極駐車場', '#f4f2ea', '#1b3f8f'), roughness: 0.6, name: 'lotSign' }))
+          const sb = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.45, 1.6), sm)
+          sb.position.set(xf + side * 0.3, y0 + 2.0, z1 - 0.6); group.add(sb)
+        } else for (let k = 0; k < 8; k++) {   // weeds on the gravel
+          const wd = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 + rnd() * 0.2, 0), cached('weed', () => paint(0x5a6a3a, { rough: 0.9, name: 'weed' })))
+          wd.position.set(xf + side * (0.5 + rnd() * (D - 1)), y0 + 0.05, z0 + rnd() * (z1 - z0)); wd.scale.y = 0.5; group.add(wd)
+        }
+        continue
+      }
       const rf = rnd(), floors = rf < 0.12 ? 1 : rf < 0.55 ? 2 : rf < 0.85 ? 3 : 4
       const H = floors * 3.0 + 0.8 + rnd() * 0.8
       const D = 11 + rnd() * 4
       const y0 = streetY(zc) + 0.15
-      const xf = side * FRONT_X, xb = side * (FRONT_X + D)
+      // some buildings stand back behind a forecourt (parking for a car or two)
+      const sb = rnd() < 0.1 ? 4 + rnd() * 3 : 0
+      const xf = side * (FRONT_X + sb), xb = side * (FRONT_X + sb + D)
+      if (sb) {
+        const fg = new THREE.PlaneGeometry(sb, z1 - z0).rotateX(-Math.PI / 2)
+        fg.translate(side * (FRONT_X + sb / 2), y0 + 0.01, zc); uvMetres(fg, 'xz')
+        group.add(new THREE.Mesh(fg, cached('lotAsphalt', () => M.asphalt())))
+      }
       const wallC = pick(wallColors)
       const wall = cached('w' + wallC, () => paint(wallC, { rough: 0.85, name: 'wall', weather: { streaks: 0.5, grime: 0.4 } }))
       // body
@@ -233,7 +278,7 @@ export function buildShops() {
       // The simple arcade over the pavement (as along the real street): pleated striped canvas
       // sloping from above the fascia out to the kerb on a pipe frame, a valance along its
       // front edge, red paper lanterns hanging under it.
-      {
+      if (!sb) {
         const si = Math.floor(rnd() * stripes.length)
         const am = cached('aw' + si, () => {
           const m = new THREE.MeshStandardMaterial({ map: stripes[si], roughness: 0.9, side: THREE.DoubleSide, name: 'arcade' })
