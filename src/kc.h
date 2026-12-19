@@ -142,7 +142,7 @@ struct Shadow {
 
 struct Light {
   Vec3 sunDir,sunRadiance;     // SUN_DIR, SUN_COLOR * SUN_INTENSITY
-  float giStrength=.42f;
+  float giStrength=.36f;
   Vec3 giTint{.8f,.95f,1.25f};   // shade under a clear dusk sky reads blue (photo)
   float hazeDensity=.000003f,mistDensity=.000002f,mistHeight=40,seaLevel=0;
 };

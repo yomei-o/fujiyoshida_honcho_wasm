@@ -213,14 +213,14 @@ export function buildShops() {
   const frontMats = fronts.map((t, i) => {
     const m = i >= 4
       ? new THREE.MeshStandardMaterial({ map: t, roughness: i < 6 ? 0.5 : 0.7, metalness: i < 6 ? 0.3 : 0, name: i < 6 ? 'shutter' : 'housefront' })
-      : new THREE.MeshStandardMaterial({ map: t, color: 0x3a3028, emissive: 0xffe2b8, emissiveMap: t, emissiveIntensity: 0.9, roughness: 0.15, name: 'shopfront' })
+      : new THREE.MeshStandardMaterial({ map: t, color: 0x3a3028, emissive: 0xffe2b8, emissiveMap: t, emissiveIntensity: 1.3, roughness: 0.15, name: 'shopfront' })
     m.userData.weather = { grime: 0.4 }
     return m
   })
   const planter = paint(0x6b5a4a, { rough: 0.8, name: 'planter' })
   const leaves = new THREE.MeshStandardMaterial({ color: 0x2f5a26, roughness: 0.8, name: 'leaves' })
   const blossom = new THREE.MeshStandardMaterial({ color: 0xe89ab8, roughness: 0.8, name: 'blossom' })
-  const lantern = new THREE.MeshStandardMaterial({ color: 0x3a0503, emissive: 0xff2a10, emissiveIntensity: 0.7, roughness: 0.6, name: 'chochin' })
+  const lantern = new THREE.MeshStandardMaterial({ color: 0x3a0503, emissive: 0xff3a14, emissiveIntensity: 2.6, roughness: 0.6, name: 'chochin' })
   const lanternCap = paint(0x1a1a1a, { rough: 0.6, name: 'lanternCap' })
   const frame = paint(0x55504a, { rough: 0.6, metal: 0.3, name: 'awningFrame' })
   const lanternGeo = new THREE.SphereGeometry(0.15, 12, 8).scale(1, 1.4, 1)
