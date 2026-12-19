@@ -393,12 +393,20 @@ export function buildShops() {
           const fl = 1 + Math.floor(rnd() * (floors - 1)), by = y0 + fl * 3 + 0.25
           const slab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.15, z1 - z0 - 0.8), cached('balc', () => paint(0xb9b6ae, { rough: 0.8, name: 'balcony', weather: { streaks: 0.6, grime: 0.4 } })))
           slab.position.set(xf - side * 0.45, by, zc); group.add(slab)
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.0, z1 - z0 - 0.8), cached('rail', () => paint(0x6a6e70, { rough: 0.4, metal: 0.6, name: 'balconyRail' })))
-          rail.position.set(xf - side * 0.88, by + 0.55, zc); group.add(rail)
-          for (let pz = z0 + 0.5; pz < z1 - 0.4; pz += 0.12) {
-            const b = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.9, 0.02), cached('rail', () => null))
-            b.position.set(xf - side * 0.88, by + 0.5, pz); group.add(b)
-          }
+          // railing: one panel with the balusters drawn in (cut out by alpha)
+          const rm = cached('railPanel', () => {
+            const t = canvasTexture(64, 64, (c, w, h) => {
+              c.clearRect(0, 0, w, h); c.fillStyle = '#6a6e70'
+              c.fillRect(0, 0, w, 7); c.fillRect(0, h - 5, w, 5)
+              for (let x = 2; x < w; x += 8) c.fillRect(x, 0, 3, h)
+            })
+            t.wrapS = THREE.RepeatWrapping
+            const m = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide, roughness: 0.4, metalness: 0.5, name: 'balconyRail' })
+            return m
+          })
+          const L = z1 - z0 - 0.8, rx = xf - side * 0.88
+          const rp = [[rx, by + 0.05, zc - L / 2], [rx, by + 0.05, zc + L / 2], [rx, by + 1.05, zc + L / 2], [rx, by + 1.05, zc - L / 2]]
+          group.add(new THREE.Mesh(quad(...rp, [0, 0, L / 0.5, 0, L / 0.5, 1, 0, 1]), rm))
         }
       }
       if (rnd() < 0.14) {   // roof signboard facing the street
