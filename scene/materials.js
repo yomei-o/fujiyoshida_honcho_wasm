@@ -80,7 +80,7 @@ export const M = {
   kerb: () => surface('concrete_floor_worn_001', { tile: 1.5, color: 0xd8d4cc, weather: { grime: 0.5, moss: 0.2 }, name: 'kerb' }),
   stoneWall: () => surface('stone_wall', { tile: 2.2, weather: { moss: 0.7, streaks: 0.5, grime: 0.4 }, name: 'stoneWall' }),
   rock: () => surface('rock_wall_02', { tile: 3, weather: { moss: 0.3 }, name: 'rock' }),
-  asphalt: () => surface('asphalt_02', { tile: 3, color: 0xcfd0d6, weather: { wear: 0.6, grime: 0.3 }, name: 'asphalt' }),
+  asphalt: () => surface('asphalt_02', { tile: 3, color: 0xf2f4fa, weather: { wear: 0.6, grime: 0.3 }, name: 'asphalt' }),
   ballast: () => surface('gravel_stones', { tile: 1.6, color: 0xb0a89e, normal: 1.4, weather: { grime: 0.3, rust: 0.15 }, name: 'ballast' }),
   // Painted metal (warning posts, gate arms, sign backs). Pass the colour.
   paintedMetal: (c, rough = 0.45) => paint(c, { rough, metal: 0.0, weather: { salt: 0.45, rust: 0.18, grime: 0.25 }, name: 'paintedMetal' }),

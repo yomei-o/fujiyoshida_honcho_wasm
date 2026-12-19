@@ -144,7 +144,7 @@ struct Light {
   Vec3 sunDir,sunRadiance;     // SUN_DIR, SUN_COLOR * SUN_INTENSITY
   float giStrength=.42f;
   Vec3 giTint{.8f,.95f,1.25f};   // shade under a clear dusk sky reads blue (photo)
-  float hazeDensity=.000008f,mistDensity=.000004f,mistHeight=40,seaLevel=0;
+  float hazeDensity=.000003f,mistDensity=.000002f,mistHeight=40,seaLevel=0;
 };
 
 // Triangles for the GI bake (Scene::keepRaw).
@@ -193,7 +193,7 @@ struct Post {
   float bloom=.22f,shafts=1;
   float sharpen=.6f;   // contrast-adaptive sharpening (0 = off)
   bool autoExposure=true;
-  float bias=0;
+  float bias=-.35f;   // a dusk street: darker than the auto exposure's middle grey
   float saturation=1.3f,contrast=.35f;   // final grade after AgX
   float wbR=.88f,wbG=.97f,wbB=1.15f;      // white balance: the cool shade of a winter dusk (photo)
 };

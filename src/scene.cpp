@@ -427,13 +427,14 @@ void addMesh(Scene& s,int material,int mover,uint32_t flags,size_t nv,size_t ni,
       };
       Vec3 rad=irr(nn);
       if(dbl)rad=(rad+irr(nn*-1))*.5f;   // leaves and cloth: light from both faces
-      rad=rad*L.giStrength;rad={rad.x*L.giTint.x,rad.y*L.giTint.y,rad.z*L.giTint.z};
+      rad=rad*L.giStrength;if(!distant)rad={rad.x*L.giTint.x,rad.y*L.giTint.y,rad.z*L.giTint.z};
+      else rad={rad.x*.75f,rad.y*.95f,rad.z*1.45f};   // far slopes in shade: blue (photo), the sun side warm
       float gloss=1-mat.rough*.75f;
       amb=diffuse*rad+f0*rad*gloss;
       float ndl=dot(nn,L.sunDir);
       if(dbl)ndl=std::fabs(ndl)*(ndl>0?1:.55f);
       ndl=std::max(0.f,ndl);
-      dir=L.sunRadiance*diffuse*(ndl/3.14159265f);
+      dir=L.sunRadiance*diffuse*(ndl/3.14159265f)*(distant?2.4f:1.f);   // low sun on the far snow (photo)
     }
     v.amb[0]=fix(amb.x);v.amb[1]=fix(amb.y);v.amb[2]=fix(amb.z);
     v.dir[0]=fix(dir.x);v.dir[1]=fix(dir.y);v.dir[2]=fix(dir.z);

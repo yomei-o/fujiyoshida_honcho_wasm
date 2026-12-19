@@ -108,8 +108,10 @@ function utilityPole(group, x, z, m, H = 11.5) {
     const arm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.08), m.steel)
     arm.position.set(x, y0 + H - 2.2, z); group.add(arm)
   }
-  const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 1.8, 12, 1, true), m.guard)
-  guard.position.set(x, y0 + 0.9, z); group.add(guard)
+  if (rnd() < 0.08) {
+    const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 1.8, 12, 1, true), m.guard)
+    guard.position.set(x, y0 + 0.9, z); group.add(guard)
+  }
   // telecom cables lower down
   for (const hy of [H - 3.8, H - 4.3, H - 5]) tops.push([x + 0.15 * Math.sign(-x), y0 + hy, z])
   // pole step bolts
@@ -228,8 +230,8 @@ export function buildLamps() {
     red: new THREE.MeshStandardMaterial({ color: 0x220000, emissive: 0xff2414, emissiveIntensity: 6, name: 'signalRed' }),
   }
   // overhead signs beyond the first crossing and further up (photo)
-  overheadSign(group, CROSS[0].z - CROSS[0].w / 2 - 6, m)
-  overheadSign(group, CROSS[1].z - CROSS[1].w / 2 - 6, m, 0.9)
+  overheadSign(group, 372, m)   // ~220 m ahead of the start (photo)
+  overheadSign(group, CROSS[1].z - CROSS[1].w / 2 - 40, m, 0.9)
   for (const c of CROSS) if (c.signals) { signals(group, c, m); junctionLights(group, c, m) }
   // ornamental lamps: both sides, staggered, every 13 m
   for (let z = STREET.z1 - 6, i = 0; z > STREET.z0 + 10; z -= 18, i++) {
