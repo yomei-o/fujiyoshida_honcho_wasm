@@ -47,6 +47,54 @@ function facadeTextures() {
   }
   return designs
 }
+// Street-level fronts: 4 m wide, 2.7 m tall. Glass fronts with mullions, a door, goods and
+// shelves inside (lit), a noren over the door now and then; or a ribbed roller shutter.
+function shopfrontTextures() {
+  const out = []
+  for (let d = 0; d < 5; d++) {
+    const t = canvasTexture(512, 346, (c, w, h) => {
+      if (d === 4) {   // shutter, closed
+        c.fillStyle = '#8d9396'; c.fillRect(0, 0, w, h)
+        for (let y = 0; y < h; y += 7) { c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, y, w, 2); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(0, y + 3, w, 1) }
+        c.fillStyle = '#3c3f41'; c.fillRect(0, 0, w, 20); c.fillRect(0, 0, 10, h); c.fillRect(w - 10, 0, 10, h)
+        for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(60,40,30,${rnd() * 0.15})`; c.fillRect(rnd() * w, h * 0.6 + rnd() * h * 0.4, 30, 4) }
+        return
+      }
+      // lit interior
+      const g = c.createLinearGradient(0, 0, 0, h)
+      g.addColorStop(0, '#f3e3c2'); g.addColorStop(1, '#8a6e52')
+      c.fillStyle = g; c.fillRect(0, 0, w, h)
+      // shelves with goods
+      for (let y = 40; y < h - 40; y += 52) {
+        c.fillStyle = 'rgba(70,50,35,.9)'; c.fillRect(0, y + 40, w, 6)
+        for (let x = 6; x < w - 6; x += 10 + rnd() * 22) {
+          const gw = 8 + rnd() * 18, gh = 14 + rnd() * 26
+          c.fillStyle = `hsl(${rnd() * 360},${15 + rnd() * 30}%,${30 + rnd() * 30}%)`
+          c.fillRect(x, y + 40 - gh, gw, gh)
+        }
+      }
+      // counter / display table
+      c.fillStyle = '#5a4030'; c.fillRect(w * 0.1, h * 0.72, w * 0.5, h * 0.28)
+      // glass reflection and frame: mullions, a sliding door
+      const r = c.createLinearGradient(0, 0, w, h); r.addColorStop(0, 'rgba(255,255,255,.18)'); r.addColorStop(0.5, 'rgba(255,255,255,0)'); r.addColorStop(1, 'rgba(255,255,255,.1)')
+      c.fillStyle = r; c.fillRect(0, 0, w, h)
+      c.fillStyle = '#2d2b29'
+      for (const x of [0, w * 0.33, w * 0.66, w - 8]) c.fillRect(x, 0, 8, h)
+      c.fillRect(0, 0, w, 12); c.fillRect(0, h * 0.22, w, 6); c.fillRect(0, h - 14, w, 14)
+      if (d % 2 === 0) {   // noren over the doorway
+        const col = ['#1e2f5c', '#6b1d1a', '#2b4a2a'][d % 3]
+        c.fillStyle = col
+        for (let i = 0; i < 4; i++) c.fillRect(w * 0.66 + 8 + i * (w * 0.33 - 16) / 4, 12, (w * 0.33 - 16) / 4 - 3, h * 0.3)
+      }
+      if (d === 3) {   // posters
+        for (let i = 0; i < 3; i++) { c.fillStyle = `hsl(${rnd() * 360},60%,70%)`; c.fillRect(20 + i * 50, 60, 40, 56) }
+      }
+    })
+    t.wrapS = t.wrapT = THREE.RepeatWrapping
+    out.push(t)
+  }
+  return out
+}
 const TRADES = ['時計 眼鏡', '薬局', '呉服', '洋品店', '菓子舗', '酒店', '食堂', '写真館', '金物店', 'はきもの', '茶舗', '文具', '化粧品', '寝具']
 const memo = new Map()
 const cached = (key, make) => { if (!memo.has(key)) memo.set(key, make()); return memo.get(key) }
@@ -94,8 +142,17 @@ export function buildShops() {
   const wallColors = [0xe8e2d6, 0xd9d4cb, 0xc9cfd3, 0xe3d6c0, 0xbfc5c9, 0xd6cdbd, 0xa9b4bb, 0xe0dcd2, 0x9aa7ad]
   const stripes = [['#e8b528', '#c0392b'], ['#f0c430', '#7a2a2a'], ['#e9e2c8', '#b23a2e'], ['#d8a623', '#e8e2d0']].map(([a, b]) => stripeTexture(a, b))
   const shutter = paint(0x8f9497, { rough: 0.5, metal: 0.4, name: 'shutter', weather: { grime: 0.4 } })
-  const glass = paint(0x1d2328, { rough: 0.08, name: 'shopGlass' })
-  const interior = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffd9a0, emissiveIntensity: 1.6, name: 'shopLight' })
+  const fronts = shopfrontTextures()
+  const frontMats = fronts.map((t, i) => {
+    const m = i === 4
+      ? new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.3, name: 'shutter' })
+      : new THREE.MeshStandardMaterial({ map: t, color: 0x6a5a48, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.28, roughness: 0.15, name: 'shopfront' })
+    m.userData.weather = { grime: 0.4 }
+    return m
+  })
+  const planter = paint(0x6b5a4a, { rough: 0.8, name: 'planter' })
+  const leaves = new THREE.MeshStandardMaterial({ color: 0x2f5a26, roughness: 0.8, name: 'leaves' })
+  const blossom = new THREE.MeshStandardMaterial({ color: 0xe89ab8, roughness: 0.8, name: 'blossom' })
   const lantern = new THREE.MeshStandardMaterial({ color: 0x3a0503, emissive: 0xff2a10, emissiveIntensity: 0.7, roughness: 0.6, name: 'chochin' })
   const lanternCap = paint(0x1a1a1a, { rough: 0.6, name: 'lanternCap' })
   const frame = paint(0x55504a, { rough: 0.6, metal: 0.3, name: 'awningFrame' })
@@ -114,8 +171,11 @@ export function buildShops() {
       const wallC = pick(wallColors)
       const wall = cached('w' + wallC, () => paint(wallC, { rough: 0.85, name: 'wall', weather: { streaks: 0.5, grime: 0.4 } }))
       // body
-      const body = new THREE.BoxGeometry(D, H + 1, w)
-      body.translate((xf + xb) / 2, y0 + (H - 1) / 2, zc)
+      // the body sits 0.35 m back from the building line: the shopfront and the facade panel
+      // are in front of it
+      const xr = xf + side * 0.35
+      const body = new THREE.BoxGeometry(D - 0.35, H + 1, w)
+      body.translate((xr + xb) / 2, y0 + (H - 1) / 2, zc)
       uvMetres(body)
       group.add(new THREE.Mesh(body, wall))
       // upper facade (just proud of the body face)
@@ -131,15 +191,25 @@ export function buildShops() {
         ? [[fx, yb, z1], [fx, yb, z0], [fx, yt, z0], [fx, yt, z1]]
         : [[fx, yb, z0], [fx, yb, z1], [fx, yt, z1], [fx, yt, z0]]
       group.add(new THREE.Mesh(quad(...pts, [0, 0, uu, 0, uu, vv, 0, vv]), fm))
-      // street level: shutter or lit glass shopfront, slightly recessed
-      const sx = xf + side * 0.25, open = rnd() < 0.6
+      // street level: lit glass shopfront or a roller shutter, slightly recessed
+      const sx = xf + side * 0.3
+      const fi2 = rnd() < 0.3 ? 4 : Math.floor(rnd() * 4)
+      const fw = (z1 - z0 - 0.6) / 4
       const sp = side < 0
         ? [[sx, y0, z1 - 0.3], [sx, y0, z0 + 0.3], [sx, y0 + 2.7, z0 + 0.3], [sx, y0 + 2.7, z1 - 0.3]]
         : [[sx, y0, z0 + 0.3], [sx, y0, z1 - 0.3], [sx, y0 + 2.7, z1 - 0.3], [sx, y0 + 2.7, z0 + 0.3]]
-      group.add(new THREE.Mesh(quad(...sp), open ? glass : shutter))
-      if (open) {
-        const ip = sp.map(p => [p[0] + side * 0.6, p[1] + (p[1] > y0 + 1 ? -0.3 : 0.2), p[2]])
-        group.add(new THREE.Mesh(quad(...ip), interior))
+      group.add(new THREE.Mesh(quad(...sp, [0, 0, fw, 0, fw, 1, 0, 1]), frontMats[fi2]))
+      for (const pz of [z0 + 0.15, z1 - 0.15]) {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 0.3), wall)
+        pil.position.set(xf + side * 0.175, y0 + 1.8, pz); group.add(pil)
+      }
+      // potted plants and flowers on the pavement in front of some shops
+      if (rnd() < 0.45) for (let k = 0, n = 1 + Math.floor(rnd() * 3); k < n; k++) {
+        const pz = z0 + 0.6 + rnd() * (z1 - z0 - 1.2), px = xf - side * (0.35 + rnd() * 0.3)
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.35, 10), planter)
+        pot.position.set(px, y0 + 0.175, pz); group.add(pot)
+        const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28 + rnd() * 0.15, 1), rnd() < 0.5 ? blossom : leaves)
+        bush.position.set(px, y0 + 0.55, pz); bush.scale.y = 1.2 + rnd(); group.add(bush)
       }
       // fascia sign above the shopfront
       const trade = pick(TRADES)
