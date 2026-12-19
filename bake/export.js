@@ -12,7 +12,7 @@ import { REST_T } from './scene.js'
 export const MAT_FLAGS = { transparent: 1, double: 2, back: 4, vcolor: 8, basic: 16, nodepth: 32, additive: 64, sea: 128, anim: 256, marking: 512, foliage: 1024, wire: 2048 }
 export const MESH_FLAGS = { uv: 1, col: 2, gain: 4, noGI: 8, distant: 16 }
 
-const MAX_TEX = Number(globalThis.process?.env?.MAX_TEX ?? 1024)
+const MAX_TEX = Number(globalThis.process?.env?.MAX_TEX ?? 2048)
 
 function canvas(w, h) {
   const c = document.createElement('canvas')

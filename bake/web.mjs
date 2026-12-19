@@ -8,7 +8,7 @@ await build({
   bundle: true, format: 'iife', platform: 'browser', target: 'es2020',
   outfile: resolve(here, '../docs/app.js'),
   nodePaths: [resolve(here, 'node_modules')],
-  define: { 'process.env.MAX_TEX': '"1024"' },
+  define: { 'process.env.MAX_TEX': '"2048"' },
   minify: true, legalComments: 'none', logLevel: 'warning',
 })
 console.log('built docs/app.js')
