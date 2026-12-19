@@ -427,7 +427,7 @@ void addMesh(Scene& s,int material,int mover,uint32_t flags,size_t nv,size_t ni,
       };
       Vec3 rad=irr(nn);
       if(dbl)rad=(rad+irr(nn*-1))*.5f;   // leaves and cloth: light from both faces
-      rad=rad*L.giStrength;
+      rad=rad*L.giStrength;rad={rad.x*L.giTint.x,rad.y*L.giTint.y,rad.z*L.giTint.z};
       float gloss=1-mat.rough*.75f;
       amb=diffuse*rad+f0*rad*gloss;
       float ndl=dot(nn,L.sunDir);

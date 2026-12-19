@@ -6,6 +6,7 @@ import { buildStreet } from '../scene/street.js'
 import { buildShops } from '../scene/shops.js'
 import { buildLamps } from '../scene/lamps.js'
 import { buildFuji } from '../scene/fuji.js'
+import { buildCars } from '../scene/cars.js'
 
 export const REST_T = 0
 
@@ -55,9 +56,11 @@ export async function buildWorld(step = () => {}) {
   await step('lamps')
   world.add(buildFuji())
   await step('fuji')
+  const cars = buildCars(world, REST_T)
+  await step('cars')
   await texturesLoaded(scene)
   await step('textures')
-  const animate = () => { scene.updateMatrixWorld(true) }
-  animate()
+  const animate = t => { cars.update(t); scene.updateMatrixWorld(true) }
+  animate(REST_T)
   return { scene, animate }
 }

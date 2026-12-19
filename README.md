@@ -10,4 +10,4 @@ Live: https://yomei-o.github.io/fujiyoshida_honcho_wasm/  (work in progress)
 Scene modules: `scene/street.js`, `scene/shops.js` (generic trade names, not real shops),
 `scene/lamps.js`, `scene/fuji.js`. Starts with a narrow (telephoto) view like the photo.
 
-Credits: textures and sky Poly Haven (CC0). Mt Fuji terrain: 出典 国土地理院 標高タイル (DEM10B), https://maps.gsi.go.jp/development/ichiran.html — resampled by `bake/fujidem.mjs` into `scene/models/fuji_dem.js` and `assets/fuji_tex.jpg`.
+Credits: textures and sky Poly Haven (CC0). Car: "FREE // Honda E (Detailed Interior) 2021" by Alex Murias (https://sketchfab.com/3d-models/free-honda-e-detailed-interior-2021-814cf3f8cfd64594b1c4f96e873c3cef), CC BY 4.0, simplified (scene/models/honda_e.js). Mt Fuji terrain: 出典 国土地理院 標高タイル (DEM10B), https://maps.gsi.go.jp/development/ichiran.html — resampled by `bake/fujidem.mjs` into `scene/models/fuji_dem.js` and `assets/fuji_tex.jpg`.
