@@ -143,7 +143,7 @@ struct Shadow {
 struct Light {
   Vec3 sunDir,sunRadiance;     // SUN_DIR, SUN_COLOR * SUN_INTENSITY
   float giStrength=.6f;
-  float hazeDensity=.000007f,mistDensity=.00002f,mistHeight=40,seaLevel=0;
+  float hazeDensity=.000003f,mistDensity=.000012f,mistHeight=40,seaLevel=0;
 };
 
 // Triangles for the GI bake (Scene::keepRaw).
@@ -193,6 +193,7 @@ struct Post {
   float sharpen=.6f;   // contrast-adaptive sharpening (0 = off)
   bool autoExposure=true;
   float bias=0;
+  float saturation=1.3f,contrast=.35f;   // final grade after AgX
 };
 
 struct Frame {

@@ -21,8 +21,11 @@ function fujiMesh() {
       const a = j / NS * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a)
       const t = r / R
       // concave profile with a slight crater rim and flat summit
-      let h = FUJI.h * Math.pow(1 - t, 1.9) * (1 - 0.04 * Math.exp(-Math.pow((r - 380) / 160, 2)))
-      if (r < 380) h = FUJI.h * Math.pow(1 - 380 / R, 1.9) - 60 * (1 - r / 380)
+      // Fuji's profile is close to exponential: ~30 degrees under the summit, flattening into a
+      // long concave apron (the town sits on its far end)
+      const Rs = 3600, e = rr => (Math.exp(-rr / Rs) - Math.exp(-R / Rs)) / (1 - Math.exp(-R / Rs))
+      let h = FUJI.h * e(Math.max(r, 380) - 380 * 0.6) / e(380 * 0.4)
+      if (r < 380) h -= 70 * (1 - r / 380)        // the crater
       // radial gullies (erosion valleys running down the cone), stronger mid-slope
       const g = fbm(a * 46, r * 0.0012, 3, 4), g2 = vnoise(a * 140, r * 0.004, 9)
       const gully = (Math.abs(g - 0.5) * 2) * 0.6 + g2 * 0.4
@@ -32,17 +35,17 @@ function fujiMesh() {
       // the town sits on the mountain's lower apron: keep the near part of the cone below it
       pos.push(x, h - 30 - 120 * Math.max(0, (t - 0.8) / 0.2), z)
       // snow: above ~1,250 m over the town, lower in the gullies, patchy at its edge
-      const snowLine = 1300 - (1 - gully) * 420 + (fbm(a * 20, r * 0.002, 17, 3) - 0.5) * 380
-      const snow = Math.min(1, Math.max(0, (h - snowLine) / 140))
-      const rock = [0.16, 0.15, 0.16], forest = [0.06, 0.085, 0.06]
+      const snowLine = 1750 - (1 - gully) * 650 + (fbm(a * 20, r * 0.002, 17, 3) - 0.5) * 300
+      const snow = Math.min(1, Math.max(0, (h - snowLine) / 90))
+      const rock = [0.1, 0.1, 0.12], forest = [0.03, 0.045, 0.06]
       const low = t > 0.42 ? forest : rock.map((v, k) => v + (forest[k] - v) * Math.min(1, Math.max(0, (t - 0.32) / 0.1)))
-      const s = [0.93, 0.94, 0.97]
+      const s = [0.95, 0.96, 0.99]
       col.push(...low.map((v, k) => v + (s[k] - v) * snow))
     }
   }
   for (let i = 0; i < NR; i++) for (let j = 0; j < NS; j++) {
     const a = i * NS + j, b = i * NS + (j + 1) % NS, c = a + NS, d = b + NS
-    idx.push(a, c, b, b, c, d)
+    idx.push(a, b, c, b, d, c)   // faces up and out
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
@@ -69,7 +72,7 @@ function foothills() {
   }
   for (let i = 0; i < NZ; i++) for (let j = 0; j < NX; j++) {
     const a = i * (NX + 1) + j, b = a + 1, c = a + NX + 1, d = c + 1
-    idx.push(a, b, c, b, d, c)
+    idx.push(a, c, b, b, c, d)   // faces up
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))

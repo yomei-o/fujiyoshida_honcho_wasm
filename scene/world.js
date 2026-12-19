@@ -29,5 +29,5 @@ export function walkable(x, z) {
   return z > STREET.z0 + 10 && z < STREET.z1 - 2 && Math.abs(x) < FRONT_X - 0.4
 }
 export const VIEWS = {
-  start: { x: 0.3, z: 20, yaw: 0, pitch: 0.075, hfov: 32 },
+  start: { x: 0.3, z: 36, yaw: 0, pitch: 0.13, hfov: 20 },
 }

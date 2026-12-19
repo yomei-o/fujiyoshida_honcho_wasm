@@ -22,13 +22,13 @@ int main(int argc,char** argv) {
   if(argc<4){fprintf(stderr,"shot <scene.bin> <docs> <out.png> [x z yaw pitch] [w h]\n");return 1;}
   std::string docs=argv[2];
   kc::Camera cam;
-  float x=.3f,z=20,yaw=0,pitch=.06f;
+  float x=.3f,z=36,yaw=0,pitch=.13f;
   if(argc>7){x=(float)atof(argv[4]);z=(float)atof(argv[5]);yaw=(float)atof(argv[6]);pitch=(float)atof(argv[7]);}
   int W=argc>9?atoi(argv[8]):960,H=argc>9?atoi(argv[9]):540;
   cam.pos={x,slopeHeight(z)+1.62f,z};cam.yaw=yaw;cam.pitch=pitch;
   float aspect=(float)W/H;
   float hh=(getenv("KC_HFOV")?(float)atof(getenv("KC_HFOV")):70)*.5f;
-  cam.fovY=std::fmin(75,std::fmax(12,2*std::atan(std::tan(hh*3.14159265f/180)/aspect)*180/3.14159265f));
+  cam.fovY=std::fmin(75,std::fmax(8,2*std::atan(std::tan(hh*3.14159265f/180)/aspect)*180/3.14159265f));
   auto t0=std::chrono::steady_clock::now();
   auto lap=[&](const char* what){
     double s=std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();

@@ -24,7 +24,7 @@ float groundHeight(float x,float z){return -z*GRADE+(std::fabs(x)>ROAD_HALF?.15f
 bool walkable(float x,float z){return z>-640&&z<38&&std::fabs(x)<FRONT_X-.4f;}
 
 struct Walk {
-  float px=.3f,pz=20;
+  float px=.3f,pz=36;
   float vx=0,vz=0;
   float yaw=0,pitch=.06f;
   float eye=0,cycle=0,weight=0;
@@ -173,7 +173,7 @@ API uint32_t* kc_frame(float dt,float t,int w,int h) {
   Camera& c=app->cam;
   float aspect=(float)w/h;
   float v=2*std::atan(std::tan(app->hfov*3.14159265f/360)/aspect)*180/3.14159265f;
-  c.fovY=std::clamp(v,12.f,75.f);   // narrow enough for the telephoto look of Fuji over the street
+  c.fovY=std::clamp(v,8.f,75.f);   // narrow enough for the telephoto look of Fuji over the street
   app->stats=render(app->scene,c,f,t);
   post(app->scene,f,app->post,dt,t);
   return f.rgba.data();

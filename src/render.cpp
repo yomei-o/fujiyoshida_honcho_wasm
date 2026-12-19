@@ -1424,6 +1424,14 @@ void post(const Scene& s,Frame& f,const Post& P,float dt,float time) {
       c=c*gain;
       c=c*(1+((1-P.vignette)-1)*smoothstep(.15f,.9f,r2*1.6f));
       c=agx(c);
+      {
+        // Vivid grade for the salt flat (AgX alone leaves it flat and milky): more saturation,
+        // an S-curve for contrast, a touch deeper blacks.
+        float l=c.x*.2126f+c.y*.7152f+c.z*.0722f;
+        c=Vec3(l+(c.x-l)*P.saturation,l+(c.y-l)*P.saturation,l+(c.z-l)*P.saturation);
+        auto sc=[&](float v){v=std::clamp(v,0.f,1.f);float s=v*v*(3-2*v);return v+(s-v)*P.contrast;};
+        c=Vec3(sc(c.x),sc(c.y),sc(c.z));
+      }
       float n=hashf(x+tA,y+tA)+hashf(x*1.37f+tB,y*1.37f+tB)-1;
       float l=c.x*.2126f+c.y*.7152f+c.z*.0722f;
       float g=n*P.grain*(1-l*.6f);

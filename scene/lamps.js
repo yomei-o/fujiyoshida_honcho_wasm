@@ -109,7 +109,7 @@ export function buildLamps() {
   const m = {
     pole: paint(0x4a3a2e, { rough: 0.5, metal: 0.3, name: 'lampPole', weather: { grime: 0.3 } }),
     frame: paint(0x3a2e25, { rough: 0.5, metal: 0.3, name: 'lampFrame' }),
-    glow: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xfff1da, emissiveIntensity: 9, side: THREE.DoubleSide, name: 'lampGlow' }),
+    glow: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xfff1da, emissiveIntensity: 3.2, side: THREE.DoubleSide, name: 'lampGlow' }),
     banner: new THREE.MeshStandardMaterial({ map: bannerTexture(), roughness: 0.8, name: 'banner' }),
     concrete: M.concrete(), steel: M.galvanised(),
     insulator: paint(0x8a8f8c, { rough: 0.3, name: 'insulator' }),
