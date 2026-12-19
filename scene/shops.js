@@ -139,7 +139,7 @@ export function buildShops() {
   const group = new THREE.Group()
   group.name = 'shops'
   const facades = facadeTextures()
-  const wallColors = [0xdcdcd8, 0xc4ccd2, 0xb0bcc4, 0xe2ded6, 0x9fb0bc, 0xc8c2b6, 0x8c9aa6, 0xe4e8ea, 0x7e8f9c, 0x6f7f8a]
+  const wallColors = [0xdcdcd8, 0xc4ccd2, 0xb0bcc4, 0xe2ded6, 0x9fb0bc, 0xc8c2b6, 0x8c9aa6, 0xe4e8ea, 0x7e8f9c, 0x6f7f8a, 0x5c4c40, 0x6e8eb0, 0xf0f0ec, 0x8a7a68]
   const stripes = [['#e8b528', '#c0392b'], ['#f0c430', '#7a2a2a'], ['#e9e2c8', '#b23a2e'], ['#d8a623', '#e8e2d0']].map(([a, b]) => stripeTexture(a, b))
   const shutter = paint(0x8f9497, { rough: 0.5, metal: 0.4, name: 'shutter', weather: { grime: 0.4 } })
   const fronts = shopfrontTextures()
@@ -163,7 +163,7 @@ export function buildShops() {
       const w = 5 + rnd() * 5, gap = rnd() < 0.12 ? 1 + rnd() * 2 : 0
       const z1 = z - gap, z0 = z1 - w, zc = (z0 + z1) / 2
       z = z0
-      const floors = rnd() < 0.35 ? 3 : 2
+      const rf = rnd(), floors = rf < 0.12 ? 1 : rf < 0.55 ? 2 : rf < 0.85 ? 3 : 4
       const H = floors * 3.0 + 0.8 + rnd() * 0.8
       const D = 11 + rnd() * 4
       const y0 = streetY(zc) + 0.15
