@@ -206,7 +206,7 @@ function wallMat(c) {
   const m = surface('concrete_wall_008', { tile: 3, weather: { streaks: 0.6, grime: 0.45 }, name: 'wall' })
   // (the scan is a khaki concrete: take its tint back out so the wall colour reads true)
   const k = new THREE.Color(c).lerp(new THREE.Color(0xc8c8c8), 0.25)
-  m.color.setRGB(k.r * 1.2, k.g * 1.18, k.b * 1.52)
+  m.color.setRGB(k.r * 1.62, k.g * 1.6, k.b * 2.05)   // and lift it: the photo's walls are light
   return m
 }
 const memo = new Map()
@@ -253,10 +253,10 @@ export function buildShops() {
   group.name = 'shops'
   const facades = facadeTextures()
   // photo: cream, beige and off-white siding and tiles, some grey, few dark or blue walls
-  const wallColors = [0xd8cfc0, 0xe2d8c6, 0xcfc2aa, 0xddd5c8, 0xc4b9a6, 0xb8b0a4, 0xe8e0d0, 0xd2c6b0, 0xa49a8c, 0xa8a29a, 0x6a5848, 0xebe5d8, 0x8a7a68, 0xc9b9a0]   // warm beige, cream, grey-brown (photo)
+  const wallColors = [0xe8e2d4, 0xf0ebe0, 0xdcd2bc, 0xe6e2da, 0xd0c8b8, 0xc8ccd0, 0xf2eee6, 0xdcd0ba, 0xb4aca0, 0xbfc6c8, 0x7a6858, 0xf4f1ea, 0xc2d0cc, 0xd8c8a8, 0xc4ccd8]   // cream, white tile, pale grey, beige, a few pale blue/green, one dark (photo)
   // photo: mostly faded red-and-white canvas, now and then yellow
   // photo: faded red-and-white canvas all along (sun-bleached, the reds gone pinkish)
-  const stripes = [['#ebe4d6', '#b85a52'], ['#eee8dc', '#ad4e4c'], ['#e6dfcc', '#a8524a'], ['#e9e2d2', '#c0685e']].map(([a, b]) => stripeTexture(a, b))
+  const stripes = [['#f0eadc', '#c4504a'], ['#f2ece0', '#b84a48'], ['#ece6d4', '#c25a4e'], ['#efe8d8', '#cc6458']].map(([a, b]) => stripeTexture(a, b))
   const shutter = paint(0x8f9497, { rough: 0.5, metal: 0.4, name: 'shutter', weather: { grime: 0.4 } })
   const fronts = shopfrontTextures()
   const frontMats = fronts.map((t, i) => {
@@ -313,7 +313,7 @@ export function buildShops() {
   for (const side of [-1, 1]) {
     let z = STREET.z1
     while (z > STREET.z0) {
-      const w = 5 + rnd() * 5, gap = rnd() < 0.12 ? 1 + rnd() * 2 : 0
+      const w = 5 + rnd() * 5, gap = rnd() < 0.04 ? 1 + rnd() * 2 : 0   // (photo: an almost unbroken row)
       let z1 = z - gap, z0 = z1 - w
       // stop at a cross street and carry on beyond it
       const cr = CROSS.find(c => z0 < c.z + c.w / 2 + 0.6 && z1 > c.z - c.w / 2 - 0.6)
@@ -326,7 +326,7 @@ export function buildShops() {
       z = z0
       // now and then a vacant lot: gravel or an asphalt car park, a low block wall at the back,
       // rope on posts along the front, a car-park sign; the neighbours' bare side walls show
-      if (rnd() < 0.15 && z1 < STREET.z1 - 30) {
+      if (rnd() < 0.06 && z1 < STREET.z1 - 120) {
         const y0 = streetY(zc) + 0.15, D = 14 + rnd() * 6, xf = side * FRONT_X, xb = side * (FRONT_X + D)
         const park = rnd() < 0.55
         const gm = park ? cached('lotAsphalt', () => M.asphalt()) : cached('lotGravel', () => M.ballast())
@@ -367,7 +367,7 @@ export function buildShops() {
       const D = 11 + rnd() * 4
       const y0 = streetY(zc) + 0.15
       // some buildings stand back behind a forecourt (parking for a car or two)
-      const sb = rnd() < 0.1 ? 4 + rnd() * 3 : 0
+      const sb = rnd() < 0.04 ? 4 + rnd() * 3 : 0
       const xf = side * (FRONT_X + sb), xb = side * (FRONT_X + sb + D)
       if (sb) {
         const fg = new THREE.PlaneGeometry(sb, z1 - z0).rotateX(-Math.PI / 2)
@@ -512,10 +512,10 @@ export function buildShops() {
         group.add(new THREE.Mesh(g, am))
         // valance: a vertical strip of the same canvas along the front
         const vp = side < 0
-          ? [[xo, yo - 0.45, z1], [xo, yo - 0.45, z0], [xo, yo, z0], [xo, yo, z1]]
-          : [[xo, yo - 0.45, z0], [xo, yo - 0.45, z1], [xo, yo, z1], [xo, yo, z0]]
+          ? [[xo, yo - 0.6, z1], [xo, yo - 0.6, z0], [xo, yo, z0], [xo, yo, z1]]
+          : [[xo, yo - 0.6, z0], [xo, yo - 0.6, z1], [xo, yo, z1], [xo, yo, z0]]
         const rep = (z1 - z0) / 1.0
-        group.add(new THREE.Mesh(quad(...vp, [0, 0, rep, 0, rep, 0.45, 0, 0.45]), am))
+        group.add(new THREE.Mesh(quad(...vp, [0, 0, rep, 0, rep, 0.6, 0, 0.6]), am))
         // pipe frame: posts at the kerb, a front beam, rafters back to the wall
         const postM = postMs[Math.floor(rnd() * postMs.length)]
         // dark-brown posts along the kerb every 2-3 m (photo), rising above the canvas, with a
@@ -529,11 +529,11 @@ export function buildShops() {
           raf.lookAt(xo, yo - 0.06, pz); raf.rotateX(Math.PI / 2); group.add(raf)
         }
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, z1 - z0, 6), frame)
-        beam.rotation.x = Math.PI / 2; beam.position.set(xo + side * 0.03, yo - 0.47, (z0 + z1) / 2); group.add(beam)
+        beam.rotation.x = Math.PI / 2; beam.position.set(xo + side * 0.03, yo - 0.62, (z0 + z1) / 2); group.add(beam)
         // lanterns under the canvas, a little in from the front
         const red = rnd() < 0.1
         if (rnd() < 0.45) for (let lz = z0 + 0.8 + rnd() * 2; lz < z1 - 0.5; lz += 3.5 + rnd() * 3.5) {
-          const lx = xo - side * 0.25, ly = yo - 0.62
+          const lx = xo - side * 0.25, ly = yo - 0.82
           const l = new THREE.Mesh(red ? lanternGeo : globeGeo, red ? lantern : globe); l.position.set(lx, ly, lz); group.add(l)
           pool(lx - side * 0.6, y0, lz, 3.4, 3.4, red ? 0.5 : 0.7)
           for (const dy of red ? [0.21, -0.21] : [0.2]) {

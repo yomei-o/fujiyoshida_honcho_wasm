@@ -146,8 +146,8 @@ void beginScene(Scene& s,int nMovers) {
   if(s.light.sunDir.y>.3f){   // midday: the shade is lit by a blue sky already, no extra grade
     s.light.day=true;s.light.giStrength=.22f;s.light.giDesat=.8f;s.light.giTint={1.06f,.98f,.86f};   // deep shade under the arcades (photo)
     s.light.glowHi=0;   // no dusk glow band: the whole mountain in sun
-    s.light.distantTint={.45f,.5f,.62f};s.light.distantSun=.3f;   // Fuji a little darker than the sky behind it (photo)
-    s.light.hazeTint={.78f,.86f,1.05f};s.light.hazeDensity=.000014f;   // winter air: Fuji's lower slopes blue-grey (photo)
+    s.light.distantTint={.2f,.22f,.27f};s.light.distantSun=.4f;   // Fuji a little darker than the sky behind it (photo)
+    s.light.hazeTint={.78f,.86f,1.05f};s.light.hazeDensity=.000003f;   // winter air: Fuji's lower slopes blue-grey (photo)
   }
   s.movers.assign(std::max(0,nMovers),Mover());
 }
@@ -172,6 +172,7 @@ int addMaterial(Scene& s,const float f[10],const int maps[3],uint32_t flags,cons
   m.flags=flags;
   m.info=info;
   m.name=jsonString(info,"name");
+  if(m.name=="fuji")m.lodBias=-1.f;   // crisp snow edges and gullies at 16 km; the TAA settles the shimmer
   if(s.light.day){
     // by day the lamps, lanterns and lit windows are off; shop interiors and drinks machines
     // still glow a little behind their glass; signals stay on
@@ -518,7 +519,7 @@ void finishScene(Scene& s) {
   fprintf(stderr,"shadow %.0f ms\n",std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count());
 }
 
-void dayPost(Post& p){p.shafts=.15f;p.bloom=.12f;p.bias=-.1f;p.wbR=1.f;p.wbG=1.f;p.wbB=1.f;p.saturation=1.12f;}
+void dayPost(Post& p){p.shafts=.1f;p.bloom=.05f;p.bias=-.1f;p.wbR=1.f;p.wbG=1.f;p.wbB=1.f;p.saturation=1.12f;}
 
 } // namespace kc
 

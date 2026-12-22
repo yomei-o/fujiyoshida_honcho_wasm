@@ -69,6 +69,7 @@ struct Material {
   float rough=1,metal=0,opacity=1,alphaTest=0;
   uint32_t flags=0;
   std::string info,name;
+  float lodBias=0;   // texture detail level offset (Fuji: sharper than the footprint would give)
   float emScale=1;     // M_ANIM: emissive intensity, set every frame by the page
   // Weathering (scene/materials.js userData.weather), 0..1 each; applied per pixel in world space.
   float rust=0,salt=0,grime=0,moss=0,streaks=0,wear=0;
@@ -144,7 +145,7 @@ struct Light {
   Vec3 sunDir,sunRadiance;     // SUN_DIR, SUN_COLOR * SUN_INTENSITY
   float giStrength=.36f;
   Vec3 giTint{.92f,.95f,1.06f};   // shade under a dusk sky: a little cool, the road warm-grey not blue
-  float hazeDensity=.000015f,mistDensity=.000002f,mistHeight=40,seaLevel=0;
+  float hazeDensity=.000008f,mistDensity=.000002f,mistHeight=40,seaLevel=0;
   Vec3 distantTint{.62f,.72f,1.3f};
   Vec3 hazeTint{.72f,.8f,1.12f};   // dusk: the air in front of Fuji's shaded foot reads blue-violet, not the peach of the horizon   // far slopes in shade: grey-blue at dusk (photo)
   float giDesat=0;   // 0..1: pull the shade light toward grey (midday: the bounce off sunlit ground the probes miss)

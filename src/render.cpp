@@ -238,6 +238,7 @@ struct DrawCtx {
   Vec3 f0;
   float alphaTest,opacity;
   float shadowPerDepth;
+  float lodBias=0;
   float texelM;
   uint8_t dynamic;
   int y0,y1;
@@ -359,7 +360,7 @@ void rasterTri(DrawCtx& c,const SV& v0,const SV& v1,const SV& v2) {
           float dudx=(adx[A_U]*q-a[A_U]*qdx)*w2*tw,dvdx=(adx[A_V]*q-a[A_V]*qdx)*w2*th;
           float dudy=(ady[A_U]*q-a[A_U]*qdy)*w2*tw,dvdy=(ady[A_V]*q-a[A_V]*qdy)*w2*th;
           float rho=std::max(dudx*dudx+dvdx*dvdx,dudy*dudy+dvdy*dvdy);
-          float lod=rho>1?.5f*fastLog2(rho):0;
+          float lod=std::max(0.f,(rho>1?.5f*fastLog2(rho):0)+c.lodBias);
           Sample t=sampleTex(*tex,u,v,lod);
           r=t.r;g=t.g;b=t.b;al=t.a;
           if(etex==tex){er=r;eg=g;eb=b;}
@@ -691,6 +692,7 @@ void drawBand(const View& V,Frame& f,int y0,int y1,DrawStats& st,long long* coun
     c.f=&f;c.s=&s;
     c.tex=m.map>=0?&s.textures[m.map]:nullptr;
     c.etex=m.emap>=0?&s.textures[m.emap]:nullptr;
+    c.lodBias=m.lodBias;
     if(c.etex&&!c.tex)c.tex=c.etex;
     c.shadow=&s.shadow;
     c.mover=it.mv;
