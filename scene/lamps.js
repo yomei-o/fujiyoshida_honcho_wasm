@@ -41,19 +41,21 @@ function bannerTexture() {
 }
 function streetLamp(group, x, z, side, m) {
   const y0 = streetY(z) + 0.15
-  const H = 7.2
+  const H = 5.4
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, H, 12), m.pole)
   pole.position.set(x, y0 + H / 2, z); group.add(pole)
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.5, 12), m.pole)
   base.position.set(x, y0 + 0.25, z); group.add(base)
   // swan-neck arm reaching over the road with the upper lantern, a shorter one lower down
   const s = -side
-  const arms = [[H, 1.25, 0.62], [H - 1.6, 0.75, 0.55]]
+  // one short arm and a small head (photo: slim dark posts, no lamp tunnel over the road)
+  const arms = [[H, 0.7, 0.45]]
   for (const [hy, reach, drop] of arms) {
     const pts = [[x, y0 + hy - 0.8, z], [x + s * 0.12, y0 + hy - 0.1, z], [x + s * reach * 0.55, y0 + hy + 0.22, z], [x + s * reach, y0 + hy + 0.05, z], [x + s * reach, y0 + hy - drop * 0.4, z]]
     group.add(tubeAlong(pts, 0.035, m.pole))
     const head = lanternHead(m.frame, m.glow)
-    head.position.set(x + s * reach, y0 + hy - drop - 0.1, z)
+    head.scale.setScalar(0.62)
+    head.position.set(x + s * reach, y0 + hy - drop * 0.75, z)
     group.add(head)
   }
   // a lit sign box on the pole at eye level (the street's name and the block), as in the photo

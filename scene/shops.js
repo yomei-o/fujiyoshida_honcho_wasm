@@ -206,8 +206,10 @@ export function buildShops() {
   const group = new THREE.Group()
   group.name = 'shops'
   const facades = facadeTextures()
-  const wallColors = [0xdcdcd8, 0xc4ccd2, 0xb0bcc4, 0xe2ded6, 0x9fb0bc, 0xc8c2b6, 0x8c9aa6, 0xe4e8ea, 0x7e8f9c, 0x6f7f8a, 0x5c4c40, 0x6e8eb0, 0xf0f0ec, 0x8a7a68]
-  const stripes = [['#e8b528', '#c0392b'], ['#f0c430', '#7a2a2a'], ['#e9e2c8', '#b23a2e'], ['#d8a623', '#e8e2d0']].map(([a, b]) => stripeTexture(a, b))
+  // photo: cream, beige and off-white siding and tiles, some grey, few dark or blue walls
+  const wallColors = [0xdcd8ce, 0xe6dfd0, 0xd2c8b4, 0xe2ded6, 0xc8c2b6, 0xbfc3c4, 0xeee9de, 0xd9cfbd, 0xa8a49c, 0x9fa8ae, 0x5c4c40, 0xf0eee6, 0x8a7a68, 0xc9b9a0]
+  // photo: mostly faded red-and-white canvas, now and then yellow
+  const stripes = [['#efe8da', '#c4433f'], ['#f1ebe0', '#b8363c'], ['#e9e2c8', '#b23a2e'], ['#ece4d4', '#cf5a4e'], ['#e8b528', '#c0392b']].map(([a, b]) => stripeTexture(a, b))
   const shutter = paint(0x8f9497, { rough: 0.5, metal: 0.4, name: 'shutter', weather: { grime: 0.4 } })
   const fronts = shopfrontTextures()
   const frontMats = fronts.map((t, i) => {
@@ -221,6 +223,19 @@ export function buildShops() {
   const leaves = new THREE.MeshStandardMaterial({ color: 0x2f5a26, roughness: 0.8, name: 'leaves' })
   const blossom = new THREE.MeshStandardMaterial({ color: 0xe89ab8, roughness: 0.8, name: 'blossom' })
   const lantern = new THREE.MeshStandardMaterial({ color: 0x3a0503, emissive: 0xff3a14, emissiveIntensity: 2.6, roughness: 0.6, name: 'chochin' })
+  // photo: most of the arcade lanterns are white paper globes, lit warm at dusk
+  // paper over bamboo ribs: brightest round the middle, dimmer toward the caps, thin dark ribs
+  const globeTex = canvasTexture(32, 128, (c, w, h) => {
+    for (let y = 0; y < h; y++) {
+      const v = y / (h - 1), k = Math.pow(Math.sin(v * Math.PI), 0.8)
+      const r = 120 + 135 * k, g = 70 + 140 * k, b = 40 + 120 * k
+      c.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`; c.fillRect(0, y, w, 1)
+    }
+    c.fillStyle = 'rgba(60,35,10,.35)'
+    for (let y = 6; y < h; y += 9) c.fillRect(0, y, w, 1)
+  })
+  const globe = new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: 0xffffff, emissiveMap: globeTex, emissiveIntensity: 1.05, roughness: 0.7, name: 'globeLantern' })
+  const globeGeo = new THREE.SphereGeometry(0.2, 14, 10).scale(1, 0.95, 1)
   const lanternCap = paint(0x1a1a1a, { rough: 0.6, name: 'lanternCap' })
   const frame = paint(0x55504a, { rough: 0.6, metal: 0.3, name: 'awningFrame' })
   const lanternGeo = new THREE.SphereGeometry(0.15, 12, 8).scale(1, 1.4, 1)
@@ -391,10 +406,11 @@ export function buildShops() {
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, z1 - z0, 6), frame)
         beam.rotation.x = Math.PI / 2; beam.position.set(xo + side * 0.03, yo - 0.34, (z0 + z1) / 2); group.add(beam)
         // lanterns under the canvas, a little in from the front
-        if (rnd() < 0.65) for (let lz = z0 + 0.8 + rnd(); lz < z1 - 0.5; lz += 2.6 + rnd() * 1.5) {
+        const red = rnd() < 0.3
+        if (rnd() < 0.75) for (let lz = z0 + 0.8 + rnd(); lz < z1 - 0.5; lz += 2.6 + rnd() * 1.5) {
           const lx = xo - side * 0.25, ly = yo - 0.62
-          const l = new THREE.Mesh(lanternGeo, lantern); l.position.set(lx, ly, lz); group.add(l)
-          for (const dy of [0.21, -0.21]) {
+          const l = new THREE.Mesh(red ? lanternGeo : globeGeo, red ? lantern : globe); l.position.set(lx, ly, lz); group.add(l)
+          for (const dy of red ? [0.21, -0.21] : [0.2]) {
             const c = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 10), lanternCap)
             c.position.set(lx, ly + dy, lz); group.add(c)
           }
