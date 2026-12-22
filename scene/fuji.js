@@ -12,9 +12,19 @@ function decode(b64) {
   return new Uint16Array(u8.buffer)
 }
 
+// The cone that shows above the town gets its own, sharper texture (same tool).
+export const CONE = { x0: -7000, x1: 7000, z0: -20000, z1: -9000 }
+function material(file) {
+  const t = new THREE.TextureLoader().load(file)
+  t.colorSpace = THREE.SRGBColorSpace
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, color: 0xffffff })
+  m.name = 'fuji'
+  return m
+}
 function terrain() {
   const hs = decode(DATA), { x0, x1, z0, z1, nx, nz, step } = GRID
-  const pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), idx = []
+  const pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), uvc = new Float32Array(nx * nz * 2)
+  const idx = [], idc = []
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = x0 + i * step, z = z0 + j * step
     let h = hs[k] / 10 - 500
@@ -23,27 +33,29 @@ function terrain() {
     h -= near * corridor * 40 + near * 10
     pos.set([x, h, z], k * 3)
     uv.set([(x - x0) / (x1 - x0), 1 - (z - z0) / (z1 - z0)], k * 2)
+    uvc.set([(x - CONE.x0) / (CONE.x1 - CONE.x0), 1 - (z - CONE.z0) / (CONE.z1 - CONE.z0)], k * 2)
   }
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
     const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1
-    idx.push(a, c, b, b, c, d)   // faces up (i along x, j along z)
+    const x = x0 + (i + 0.5) * step, z = z0 + (j + 0.5) * step
+    const inCone = x > CONE.x0 && x < CONE.x1 && z > CONE.z0 && z < CONE.z1
+    ;(inCone ? idc : idx).push(a, c, b, b, c, d)   // faces up (i along x, j along z)
   }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
-  g.setIndex(idx); g.computeVertexNormals()
-  const t = new THREE.TextureLoader().load('assets/fuji_tex.jpg')
-  t.colorSpace = THREE.SRGBColorSpace
-  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, color: 0xffffff })
-  m.name = 'fuji'
-  const mesh = new THREE.Mesh(g, m)
-  mesh.userData.distant = true
-  return mesh
+  const out = []
+  for (const [ids, uvs, file] of [[idx, uv, 'assets/fuji_tex.jpg'], [idc, uvc, 'assets/fuji_cone.jpg']]) {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
+    g.setIndex(ids); g.computeVertexNormals()
+    const mesh = new THREE.Mesh(g, material(file))
+    mesh.userData.distant = true
+    out.push(mesh)
+  }
+  return out
 }
-
 export function buildFuji() {
   const g = new THREE.Group()
   g.name = 'fuji'
-  g.add(terrain())
+  g.add(...terrain())
   return g
 }

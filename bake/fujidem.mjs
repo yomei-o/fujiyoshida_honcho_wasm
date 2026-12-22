@@ -2,7 +2,8 @@
 // DEM10B, zoom 13, https://maps.gsi.go.jp/development/ichiran.html), resampled into the
 // scene's frame: origin at 本町通り, -Z toward the summit, +X to the right, y = metres above
 // the street. Writes scene/models/fuji_dem.js (heights, decimetres) and the texture
-// assets/fuji_tex.jpg + docs/assets/fuji_tex.jpg (snow, rock and forest with the fine relief
+// assets/fuji_tex.jpg + docs/assets/fuji_tex.jpg, and the sharper fuji_cone.jpg over the cone
+// (snow, rock and forest with the fine relief
 // shaded in relative to the mesh's own shading).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
@@ -56,50 +57,68 @@ export const GRID = ${JSON.stringify({ ...G, nx: NX, nz: NZ })}
 export const DATA = '${Buffer.from(hs.buffer).toString('base64')}'
 `)
 console.log('mesh grid', NX, 'x', NZ)
-// texture over the same rectangle
-const TW = 2048, TH = 2048
-const c = createCanvas(TW, TH), ctx = c.getContext('2d'), img = ctx.createImageData(TW, TH)
+// Textures: one over the whole rectangle and a sharper one over the cone that shows above the
+// town (scene/fuji.js CONE): snow, rock and forest with the fine relief shaded in.
 const sun = [0.97, 0.12, 0.12]; { const l = Math.hypot(...sun); sun.forEach((v, i) => (sun[i] = v / l)) }
 const shade = (x, z, d) => {
   const gx = (hAt(x + d, z) - hAt(x - d, z)) / (2 * d), gz = (hAt(x, z + d) - hAt(x, z - d)) / (2 * d)
   const l = Math.hypot(gx, 1, gz), nx = -gx / l, ny = 1 / l, nz = -gz / l
   return [0.35 * (0.6 + 0.4 * ny) + 0.65 * Math.max(0, nx * sun[0] + ny * sun[1] + nz * sun[2]) * 2.2, ny]
 }
+// curvature: > 0 in a gully (the ground around lies higher), < 0 on a ridge
+const curv = (x, z, d) => (hAt(x + d, z) + hAt(x - d, z) + hAt(x, z + d) + hAt(x, z - d) - 4 * hAt(x, z)) / (d * d)
 const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x) }
 const vn = (x, y, s) => {
   const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, h = (i, j) => hash(i * 157 + j * 311 + s * 1013)
   const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf)
   return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v
 }
-for (let py = 0; py < TH; py++) for (let qx = 0; qx < TW; qx++) {
-  // row 0 = the far edge (z0): the mesh's v runs from z0 (v = 1, top) to z1 (v = 0)
-  const x = G.x0 + (qx + 0.5) / TW * (G.x1 - G.x0), z = G.z0 + (py + 0.5) / TH * (G.z1 - G.z0)
+const clamp01 = v => Math.max(0, Math.min(1, v))
+function colour(x, z, texel) {
   const h = hAt(x, z), abs = h + e0
-  const [fine, ny] = shade(x, z, 12), [coarse] = shade(x, z, 50)
+  const d = Math.max(8, texel * 1.2)
+  const [fine, ny] = shade(x, z, d), [coarse] = shade(x, z, 50)
   const detail = Math.min(1.45, Math.max(0.6, fine / Math.max(0.05, coarse)))
-  // winter snow: everywhere above ~2,500 m, down to ~1,900 m in the ravines (where it lies
-  // deeper and the trees end), thin on the steepest ribs
-  const ravine = Math.max(0, Math.min(1, (coarse - fine) * 3 + 0.5))
+  // winter snow (photo): solid over the top cone, then in long radial streaks down the gullies
+  // (where it drifts and lies deeper) while the ribs between show dark rock and scrub; thin on
+  // the steepest faces. Gullies at two scales: the big barrancas and the small runnels.
+  // (relative to the curvature over 250 m, so the cone's concave profile is not one big gully)
+  const broad = curv(x, z, 250)
+  const gully = clamp01((curv(x, z, 40) - broad) * 900 + 0.5) * 0.6 + clamp01((curv(x, z, 16) - broad) * 300 + 0.5) * 0.4
   const n = vn(x / 180, z / 180, 3) * 0.6 + vn(x / 50, z / 50, 5) * 0.4
-  const line = 2450 - ravine * 450 + (n - 0.5) * 300
-  let snow = Math.max(0, Math.min(1, (abs - line) / 80))
+  const line = 3150 - Math.pow(gully, 1.3) * 1150 + (n - 0.5) * 180
+  let snow = clamp01((abs - line) / 60)
   if (ny < 0.8) snow *= Math.max(0.35, (ny - 0.55) / 0.25)
-  const tree = Math.max(0, Math.min(1, (2350 - abs) / 300))
-  const rock = [0.22, 0.2, 0.22], forest = [0.07, 0.11, 0.09]
+  const tree = clamp01((2350 - abs) / 300)
+  // bare volcanic rock and cinder: dark red-brown and violet-grey (photo), forest below
+  const cinder = vn(x / 300, z / 300, 9)
+  const rock = [0.2 + 0.06 * cinder, 0.16 + 0.02 * cinder, 0.17], forest = [0.07, 0.1, 0.08]
   const base = rock.map((v, k) => v + (forest[k] - v) * tree)
   // 15-20 km of air over the dark forest and rock: a soft grey-blue with a little violet
   // (photo), the autumn larch and scrub showing rust-brown through it low down; the snow
   // keeps its white with blue shadows
-  const far = Math.min(1, Math.max(0, (-z - 4000) / 9000))
-  const autumn = Math.max(0, Math.min(1, (1900 - abs) / 500)) * (0.5 + 0.5 * vn(x / 400, z / 400, 7))
+  const far = clamp01((-z - 4000) / 9000)
+  const autumn = clamp01((1900 - abs) / 500) * (0.5 + 0.5 * vn(x / 400, z / 400, 7))
   const air = [0.27 + 0.1 * autumn, 0.29 + 0.02 * autumn, 0.4 - 0.04 * autumn]
-  const ground = base.map((v, k) => v + (air[k] - v) * far * 0.8)
-  const col = ground.map((v, k) => (v + ([0.88, 0.9, 0.95][k] - v) * snow) * detail)
-  const o = (py * TW + qx) * 4
-  for (let k = 0; k < 3; k++) img.data[o + k] = Math.round(Math.pow(Math.min(1, col[k]), 1 / 2.2) * 255)
-  img.data[o + 3] = 255
+  const ground = base.map((v, k) => v + (air[k] - v) * far * 0.62)
+  return ground.map((v, k) => (v + ([0.9, 0.91, 0.95][k] - v) * snow) * detail)
 }
-ctx.putImageData(img, 0, 0)
-const jpg = await c.encode('jpeg', 90)
-for (const d of ['../assets', '../docs/assets']) { mkdirSync(resolve(here, d), { recursive: true }); writeFileSync(resolve(here, d, 'fuji_tex.jpg'), jpg) }
-console.log('fuji_tex.jpg', (jpg.length / 1024).toFixed(0), 'KB')
+async function paint(R, TW, TH, file) {
+  const c = createCanvas(TW, TH), ctx = c.getContext('2d'), img = ctx.createImageData(TW, TH)
+  const texel = (R.x1 - R.x0) / TW
+  for (let py = 0; py < TH; py++) for (let qx = 0; qx < TW; qx++) {
+    // row 0 = the far edge (z0): the mesh's v runs from z0 (v = 1, top) to z1 (v = 0)
+    const x = R.x0 + (qx + 0.5) / TW * (R.x1 - R.x0), z = R.z0 + (py + 0.5) / TH * (R.z1 - R.z0)
+    const col = colour(x, z, texel)
+    const o = (py * TW + qx) * 4
+    for (let k = 0; k < 3; k++) img.data[o + k] = Math.round(Math.pow(Math.min(1, col[k]), 1 / 2.2) * 255)
+    img.data[o + 3] = 255
+  }
+  ctx.putImageData(img, 0, 0)
+  const jpg = await c.encode('jpeg', 90)
+  for (const d of ['../assets', '../docs/assets']) { mkdirSync(resolve(here, d), { recursive: true }); writeFileSync(resolve(here, d, file), jpg) }
+  console.log(file, (jpg.length / 1024).toFixed(0), 'KB')
+}
+await paint(G, 2048, 2048, 'fuji_tex.jpg')
+// scene/fuji.js CONE
+await paint({ x0: -7000, x1: 7000, z0: -20000, z1: -9000 }, 2048, 2048, 'fuji_cone.jpg')
