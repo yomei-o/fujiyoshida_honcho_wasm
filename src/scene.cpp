@@ -144,7 +144,7 @@ void beginScene(Scene& s,int nMovers) {
   if(s.light.sunRadiance.x==0)setupLight(s.light);
   if(s.sky.hasSun){s.light.sunDir=s.sky.sunDir;s.light.sunRadiance=s.sky.sunRadiance;}
   if(s.light.sunDir.y>.3f){   // midday: the shade is lit by a blue sky already, no extra grade
-    s.light.day=true;s.light.giStrength=.22f;s.light.giTint={1.04f,.9f,.72f};   // deep shade under the arcades (photo)
+    s.light.day=true;s.light.giStrength=.22f;s.light.giDesat=.8f;s.light.giTint={1.06f,.98f,.86f};   // deep shade under the arcades (photo)
     s.light.distantTint={.85f,.85f,.9f};s.light.distantSun=1.f;s.light.hazeDensity=.000006f;   // clear winter air (photo)
   }
   s.movers.assign(std::max(0,nMovers),Mover());
@@ -439,6 +439,7 @@ void addMesh(Scene& s,int material,int mover,uint32_t flags,size_t nv,size_t ni,
       };
       Vec3 rad=irr(nn);
       if(dbl)rad=(rad+irr(nn*-1))*.5f;   // leaves and cloth: light from both faces
+      if(L.giDesat>0&&!distant){float y=.2126f*rad.x+.7152f*rad.y+.0722f*rad.z;rad=mixv(rad,{y,y,y},L.giDesat);}
       rad=rad*L.giStrength;if(!distant)rad={rad.x*L.giTint.x,rad.y*L.giTint.y,rad.z*L.giTint.z};
       else rad={rad.x*L.distantTint.x,rad.y*L.distantTint.y,rad.z*L.distantTint.z};   // far slopes in shade (Light::distantTint)
       float gloss=1-mat.rough*.75f;

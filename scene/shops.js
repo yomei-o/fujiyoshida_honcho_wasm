@@ -244,7 +244,7 @@ export function buildShops() {
   group.name = 'shops'
   const facades = facadeTextures()
   // photo: cream, beige and off-white siding and tiles, some grey, few dark or blue walls
-  const wallColors = [0xdcd8ce, 0xe6dfd0, 0xd2c8b4, 0xe2ded6, 0xc8c2b6, 0xbfc3c4, 0xeee9de, 0xd9cfbd, 0xa8a49c, 0x9fa8ae, 0x5c4c40, 0xf0eee6, 0x8a7a68, 0xc9b9a0]
+  const wallColors = [0xd8cfc0, 0xe2d8c6, 0xcfc2aa, 0xddd5c8, 0xc4b9a6, 0xb8b0a4, 0xe8e0d0, 0xd2c6b0, 0xa49a8c, 0xa8a29a, 0x6a5848, 0xebe5d8, 0x8a7a68, 0xc9b9a0]   // warm beige, cream, grey-brown (photo)
   // photo: mostly faded red-and-white canvas, now and then yellow
   // photo: faded red-and-white canvas all along (sun-bleached, the reds gone pinkish)
   const stripes = [['#ebe4d6', '#b85a52'], ['#eee8dc', '#ad4e4c'], ['#e6dfcc', '#a8524a'], ['#e9e2d2', '#c0685e']].map(([a, b]) => stripeTexture(a, b))
@@ -280,7 +280,7 @@ export function buildShops() {
   const globeGeo = new THREE.SphereGeometry(0.2, 14, 10).scale(1, 0.95, 1)
   const lanternCap = paint(0x1a1a1a, { rough: 0.6, name: 'lanternCap' })
   const frame = paint(0x55504a, { rough: 0.6, metal: 0.3, name: 'awningFrame' })
-  const postM = paint(0x3a2a20, { rough: 0.6, metal: 0.2, name: 'arcadePost', weather: { grime: 0.4, rust: 0.2 } })
+  const postM = paint(0x3a2a20, { rough: 0.85, metal: 0, name: 'arcadePost', weather: { grime: 0.4, rust: 0.2 } })
   const lanternGeo = new THREE.SphereGeometry(0.15, 12, 8).scale(1, 1.4, 1)
   for (const side of [-1, 1]) {
     let z = STREET.z1
@@ -446,7 +446,7 @@ export function buildShops() {
       }
       // fascia sign above the shopfront
       const trade = pick(TRADES)
-      const [bg, fg] = pick([['#f3efe4', '#1f2a5a'], ['#20335e', '#f3efe4'], ['#7a1f1a', '#f6e8c8'], ['#f3efe4', '#8a1c14']])
+      const [bg, fg] = pick([['#ece6d8', '#2a2e40'], ['#3e4a5e', '#ece6d8'], ['#6a3a30', '#efe2c8'], ['#ece6d8', '#7a2a22'], ['#d8cfbe', '#2a2420']])   // faded (photo)
       const sm = cached('f' + trade + bg, () => new THREE.MeshStandardMaterial({ map: signTexture(trade, bg, fg), roughness: 0.6, name: 'fascia' }))
       const fy0 = y0 + 2.85, fy1 = y0 + 3.55, fxx = xf - side * 0.06
       const sl = Math.min(w - 0.6, 6)
@@ -513,11 +513,11 @@ export function buildShops() {
         }
       }
       // projecting vertical sign on some upper floors
-      if (rnd() < 0.4) {
+      if (rnd() < 0.25) {
         const vt = pick(TRADES)
         // photo: mostly white boards with black or dark-green lettering, now and then a maroon
         // board with gold lettering
-        const [b2, f2] = pick([['#f6f4ee', '#1a1a1a'], ['#f6f4ee', '#1f4a2a'], ['#f6f4ee', '#1a1a1a'], ['#5e3a32', '#e0c890'], ['#f3efe4', '#1d2a55'], ['#4e6070', '#f0f0ea']])
+        const [b2, f2] = pick([['#e6e0d2', '#1a1a1a'], ['#e6e0d2', '#1f4a2a'], ['#e6e0d2', '#1a1a1a'], ['#5e3a32', '#e0c890'], ['#e4ddcc', '#1d2a55'], ['#4e6070', '#f0f0ea']])
         const vm = cached('v' + vt + b2, () => new THREE.MeshStandardMaterial({ map: verticalSignTexture(vt, b2, f2), roughness: 0.6, name: 'vsign' }))
         const tall = floors >= 3 && rnd() < 0.5, VH = tall ? 4.8 : 3.4
         const box = new THREE.BoxGeometry(0.9, VH, 0.25)

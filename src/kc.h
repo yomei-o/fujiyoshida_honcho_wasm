@@ -146,6 +146,7 @@ struct Light {
   Vec3 giTint{.8f,.95f,1.25f};   // shade under a clear dusk sky reads blue (photo)
   float hazeDensity=.000015f,mistDensity=.000002f,mistHeight=40,seaLevel=0;
   Vec3 distantTint{.88f,.95f,1.16f};   // far slopes in shade: grey-blue at dusk (photo)
+  float giDesat=0;   // 0..1: pull the shade light toward grey (midday: the bounce off sunlit ground the probes miss)
   float distantSun=2.4f;   // low sun on the far snow (photo)
   bool day=false;   // a sky with a high sun (sky_day.bin): lamps off, neutral shade
 };

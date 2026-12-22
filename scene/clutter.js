@@ -151,7 +151,7 @@ export function buildClutter() {
       z -= near ? 3 + rnd() * 6 : 8 + rnd() * 16
       if (inCross(z, 3)) continue
       const xs = side * (FRONT_X - 0.45), r = rnd()
-      if (r < 0.1) vendingMachine(group, side * (FRONT_X - 0.55), z, side, m), z -= 1.5
+      if (r < 0.05) vendingMachine(group, side * (FRONT_X - 0.55), z, side, m), z -= 1.5
       else if (r < 0.32) { const n = 1 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) bicycle(group, side * (FRONT_X - 0.75), z - k * 0.62, side, m); z -= n * 0.62 }
       else if (r < 0.44) aBoard(group, side * (FRONT_X - 1.2), z, side, m)
       else if (r < 0.62) potPlant(group, xs, z, m)
