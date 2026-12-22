@@ -81,6 +81,19 @@ function markings(group) {
       for (const d of [30, 50]) group.add(decal(lane, zc + s * d, 1.6, 5.5, diamond))
     }
   }
+  // near the start (photo): the ◇ marks in both lanes ahead of the first crossing, and gutter
+  // grates along both kerbs every 8-14 m
+  for (const [x, z] of [[1.75, 575], [-1.75, 562], [1.75, 548]]) group.add(decal(x, z, 1.6, 5.5, diamond))
+  const grate = markingMaterial((c, w, h) => {
+    c.fillStyle = '#2a2826'; c.fillRect(0, 0, w, h); c.fillStyle = '#0c0b0a'
+    for (let y = 4; y < h - 3; y += 6) c.fillRect(3, y, w - 6, 3)
+    c.strokeStyle = '#4a4744'; c.lineWidth = 2; c.strokeRect(1, 1, w - 2, h - 2)
+  }, 24, 64)
+  let gz = STREET.z1 - 5
+  for (let k = 0; gz > 200; k++, gz -= 8 + ((k * 37) % 7)) for (const s of [-1, 1]) {
+    if (!streetSpans(gz - 1, gz + 1).length || streetSpans(gz - 1, gz + 1)[0][1] - streetSpans(gz - 1, gz + 1)[0][0] < 2) continue
+    group.add(decal(s * (ROAD_HALF - 0.22), gz + s * 2.5, 0.38, 0.95, grate))
+  }
 }
 export function buildStreet() {
   const group = new THREE.Group()

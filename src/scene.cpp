@@ -145,7 +145,9 @@ void beginScene(Scene& s,int nMovers) {
   if(s.sky.hasSun){s.light.sunDir=s.sky.sunDir;s.light.sunRadiance=s.sky.sunRadiance;}
   if(s.light.sunDir.y>.3f){   // midday: the shade is lit by a blue sky already, no extra grade
     s.light.day=true;s.light.giStrength=.22f;s.light.giDesat=.8f;s.light.giTint={1.06f,.98f,.86f};   // deep shade under the arcades (photo)
-    s.light.distantTint={.55f,.57f,.66f};s.light.distantSun=.6f;s.light.glowHi=0;s.light.hazeTint={.78f,.86f,1.05f};s.light.hazeDensity=.00001f;   // winter air: Fuji's lower slopes blue-violet (photo)
+    s.light.glowHi=0;   // no dusk glow band: the whole mountain in sun
+    s.light.distantTint={.45f,.5f,.62f};s.light.distantSun=.3f;   // Fuji a little darker than the sky behind it (photo)
+    s.light.hazeTint={.78f,.86f,1.05f};s.light.hazeDensity=.000014f;   // winter air: Fuji's lower slopes blue-grey (photo)
   }
   s.movers.assign(std::max(0,nMovers),Mover());
 }
@@ -516,7 +518,7 @@ void finishScene(Scene& s) {
   fprintf(stderr,"shadow %.0f ms\n",std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count());
 }
 
-void dayPost(Post& p){p.shafts=.15f;p.bloom=.12f;p.bias=-.1f;p.wbR=1.03f;p.wbG=1.f;p.wbB=.95f;p.saturation=1.05f;}
+void dayPost(Post& p){p.shafts=.15f;p.bloom=.12f;p.bias=-.1f;p.wbR=1.f;p.wbG=1.f;p.wbB=1.f;p.saturation=1.12f;}
 
 } // namespace kc
 

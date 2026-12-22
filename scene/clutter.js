@@ -155,9 +155,34 @@ function photoProps(group, m) {
     }
   }
   vendingMachine(group, -(FRONT_X - 0.55), 548, -1, m)
+  // hanging shop boards on brackets over the pavement, facing up and down the street (photo:
+  // a dark board with pale lettering near the camera on the right)
+  for (const [x, z, y, mat] of [[ROAD_HALF + 0.9, 571, 4.3, m.hang1], [ROAD_HALF + 1.0, 527, 4.0, m.hang2], [-(ROAD_HALF + 1.0), 512, 4.1, m.hang3]]) {
+    const y0 = streetY(z) + 0.15, s = Math.sign(x)
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.05, 0.05), m.boardEdge)
+    arm.position.set(x + s * 0.6, y0 + y + 0.55, z); group.add(arm)
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.75, 0.06), m.boardEdge)
+    b.position.set(x, y0 + y, z); group.add(b)
+    for (const dz of [-0.035, 0.035]) {
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), mat)
+      f.position.set(x, y0 + y, z + dz); f.rotation.y = dz > 0 ? 0 : Math.PI; group.add(f)
+    }
+    for (const dx of [-0.35, 0.35]) {
+      const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.18, 4), m.boardEdge)
+      ch.position.set(x + dx, y0 + y + 0.46, z); group.add(ch)
+    }
+  }
   potPlant(group, -(FRONT_X - 0.4), 586, m); potPlant(group, -(FRONT_X - 0.4), 583.5, m); potPlant(group, -(FRONT_X - 0.45), 563, m)
 }
 function plateTex(draw, w = 64, h = 64) { return canvasTexture(w, h, draw) }
+function hBoard(text, bg, fg) {
+  return new THREE.MeshStandardMaterial({ roughness: 0.6, name: 'hangBoard', map: plateTex((c, w, h) => {
+    c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 4; c.strokeRect(3, 3, w - 6, h - 6)
+    c.fillStyle = fg; c.font = `bold ${text.length > 2 ? 38 : 52}px "Hiragino Mincho ProN", serif`; c.textAlign = 'center'; c.textBaseline = 'middle'
+    c.fillText(text, w / 2, h / 2 + 2)
+    for (let i = 0; i < 80; i++) { c.fillStyle = `rgba(80,60,40,${Math.random() * 0.12})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 4) }
+  }, 128, 96) })
+}
 function vBoard(text, bg, fg) {
   return new THREE.MeshStandardMaterial({ roughness: 0.6, name: 'nameBoardV', map: plateTex((c, w, h) => {
     c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 3; c.strokeRect(2, 2, w - 4, h - 4)
@@ -220,6 +245,7 @@ export function buildClutter() {
     }, 128, 72) }),
     board1: vBoard('山田時計店', '#efece2', '#1f5a3a'), board2: vBoard('丸一書店', '#f2efe6', '#1a1a1a'), board3: vBoard('富士屋', '#e8d8a0', '#5a2a1a'),
     boardEdge: paint(0x6a6a66, { rough: 0.6, metal: 0.3, name: 'boardEdge' }),
+    hang1: hBoard('丸三屋', '#4a3428', '#efe6d2'), hang2: hBoard('茶舗', '#e8e2d2', '#2a3a2a'), hang3: hBoard('花', '#f0ece2', '#8a2a2a'),
   })
   photoProps(group, m)
   for (const side of [-1, 1]) {

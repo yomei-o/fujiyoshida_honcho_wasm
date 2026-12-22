@@ -289,7 +289,8 @@ export function buildShops() {
   const globeGeo = new THREE.SphereGeometry(0.2, 14, 10).scale(1, 0.95, 1)
   const lanternCap = paint(0x1a1a1a, { rough: 0.6, name: 'lanternCap' })
   const frame = paint(0x55504a, { rough: 0.6, metal: 0.3, name: 'awningFrame' })
-  const postM = paint(0x3a2a20, { rough: 0.85, metal: 0, name: 'arcadePost', weather: { grime: 0.4, rust: 0.2 } })
+  // each run of arcade was put up and repainted by its own shop: posts in a few browns and greys
+  const postMs = [0x3a2a20, 0x4a3426, 0x2e2622, 0x55483c, 0x3c3a36].map(c => paint(c, { rough: 0.85, metal: 0, name: 'arcadePost', weather: { grime: 0.3 + rnd() * 0.4, rust: rnd() * 0.4 } }))
   const lanternGeo = new THREE.SphereGeometry(0.15, 12, 8).scale(1, 1.4, 1)
   // pools of warm light on the paving (added on top; off by day: the renderer zeroes
   // 'lightPool' in a midday sky)
@@ -516,6 +517,7 @@ export function buildShops() {
         const rep = (z1 - z0) / 1.0
         group.add(new THREE.Mesh(quad(...vp, [0, 0, rep, 0, rep, 0.45, 0, 0.45]), am))
         // pipe frame: posts at the kerb, a front beam, rafters back to the wall
+        const postM = postMs[Math.floor(rnd() * postMs.length)]
         // dark-brown posts along the kerb every 2-3 m (photo), rising above the canvas, with a
         // rafter from each back to the wall
         for (let pz = z0 + 0.2 + rnd() * 0.6; pz < z1 - 0.1; pz += 2.4 + rnd() * 1.6) {

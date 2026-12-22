@@ -154,6 +154,11 @@ function utilityPole(group, x, z, m, H = 11.5) {
   }
   // (photo: a thick bunch of them, two or three levels of six to ten cables, lashed bundles)
   for (let k = 0; k < 9; k++) tops.push([x + (0.12 + (k % 3) * 0.07) * Math.sign(-x), y0 + H - 3.6 - Math.floor(k / 3) * 0.45 - (k % 3) * 0.06, z + ((k % 3) - 1) * 0.05])
+  // the pole's number plate and owner tag at eye height (photo: small white plates)
+  for (const dz of [1, -1]) {
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.32), m.tag)
+    tag.position.set(x, y0 + 1.7 + rnd() * 0.3, z + dz * 0.155); tag.rotation.y = dz > 0 ? 0 : Math.PI; group.add(tag)
+  }
   // pole step bolts
   for (let hy = 2.2; hy < H - 2; hy += 0.45) {
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 4), m.steel)
@@ -280,6 +285,12 @@ export function buildLamps() {
       .map(([bg, fg, n, sub]) => new THREE.MeshStandardMaterial({ map: poleAdTexture(bg, fg, n, sub), roughness: 0.4, name: 'poleAd' })),
     insulator: paint(0x8a8f8c, { rough: 0.3, name: 'insulator' }),
     closure: paint(0x2a2a2a, { rough: 0.6, name: 'cableClosure' }),
+    tag: new THREE.MeshStandardMaterial({ roughness: 0.5, name: 'poleTag', map: (() => {
+      const c = document.createElement('canvas'); c.width = 32; c.height = 72; const x = c.getContext('2d')
+      x.fillStyle = '#eeeee8'; x.fillRect(0, 0, 32, 72); x.fillStyle = '#222'; x.font = 'bold 11px sans-serif'; x.textAlign = 'center'
+      ;['本町', '幹', '12', '左'].forEach((t, i) => x.fillText(t, 16, 16 + i * 16))
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t
+    })() }),
     wrap: paint(0x1c1c1c, { rough: 0.7, name: 'cableWrap' }),
     cable: M.cable(),
     guard: new THREE.MeshStandardMaterial({ map: guardTexture(), roughness: 0.6, side: THREE.DoubleSide, name: 'poleGuard' }),
