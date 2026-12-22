@@ -74,6 +74,23 @@ const vn = (x, y, s) => {
   return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v
 }
 const clamp01 = v => Math.max(0, Math.min(1, v))
+// 吉田ルート (Yoshida trail): from the 5th station up the north-east face to 久須志岳, its
+// bulldozed switchbacks reading as a zigzag of pale cinder lines in the photo.
+const toXZ = (lat, lon) => { const e = (lon - O.lon) * mE, n = (lat - O.lat) * mN; return [e * re + n * rn, -(e * de + n * dn)] }
+const T0 = toXZ(35.3937, 138.7327), T1 = toXZ(35.3667, 138.7336)
+const TL = Math.hypot(T1[0] - T0[0], T1[1] - T0[1]), TU = [(T1[0] - T0[0]) / TL, (T1[1] - T0[1]) / TL]
+function trail(x, z, abs, texel) {
+  if (abs < 2350 || abs > 3650) return 0
+  const dx = x - T0[0], dz = z - T0[1]
+  const along = dx * TU[0] + dz * TU[1], across = dx * TU[1] - dz * TU[0]
+  if (along < 0 || along > TL) return 0
+  // switchbacks every ~110 m up the line, ~90 m to either side, wider low down
+  const amp = 60 + 50 * (1 - along / TL), per = 110
+  const ph = along / per, tri = 2 * Math.abs(ph - Math.floor(ph + 0.5))   // 0..1
+  const want = (tri * 2 - 1) * amp
+  const d = Math.abs(across - want), w = Math.max(3, texel * 0.6)
+  return d < w ? 1 - d / w : 0
+}
 function colour(x, z, texel) {
   const h = hAt(x, z), abs = h + e0
   const d = Math.max(8, texel * 1.2)
@@ -84,15 +101,26 @@ function colour(x, z, texel) {
   // the steepest faces. Gullies at two scales: the big barrancas and the small runnels.
   // (relative to the curvature over 250 m, so the cone's concave profile is not one big gully)
   const broad = curv(x, z, 250)
-  const gully = clamp01((curv(x, z, 40) - broad) * 900 + 0.5) * 0.6 + clamp01((curv(x, z, 16) - broad) * 300 + 0.5) * 0.4
-  const n = vn(x / 180, z / 180, 3) * 0.6 + vn(x / 50, z / 50, 5) * 0.4
-  const line = 3150 - Math.pow(gully, 1.3) * 1150 + (n - 0.5) * 180
-  let snow = clamp01((abs - line) / 60)
+  // irregular: how readily a gully holds snow varies along and across the mountain (wind,
+  // aspect), so the streaks change width, break up and stop at different heights
+  const hold = vn(x / 260, z / 420, 11), hold2 = vn(x / 90, z / 140, 13)
+  const k80 = 1500 + 2500 * hold, k40 = 300 + 600 * hold2
+  const gully = clamp01((curv(x, z, 80) - broad) * k80 + 0.3 + 0.4 * (hold - 0.5)) * 0.6
+    + clamp01((curv(x, z, 40) - broad) * k40 + 0.35) * 0.4
+  const n = vn(x / 180, z / 180, 3) * 0.6 + vn(x / 50, z / 50, 5) * 0.3 + vn(x / 17, z / 17, 17) * 0.1
+  // solid cover above ~3,250 m with a ragged edge; streaks reach ~2,400 m, the best-filled
+  // gullies a little lower
+  const reach = 380 + 320 * vn(x / 700, z / 700, 19)
+  const line = 3080 + (n - 0.5) * 220 - Math.pow(gully, 1.8) * reach
+  let snow = clamp01((abs - line) / 130)   // soft edges
+  // partial cover low down: thin snow with the dark ground showing through
+  const thin = clamp01((3150 - abs) / 600)
+  snow *= 1 - thin * 0.45 * vn(x / 25, z / 25, 23)
   if (ny < 0.8) snow *= Math.max(0.35, (ny - 0.55) / 0.25)
   const tree = clamp01((2350 - abs) / 300)
   // bare volcanic rock and cinder: dark red-brown and violet-grey (photo), forest below
   const cinder = vn(x / 300, z / 300, 9)
-  const rock = [0.2 + 0.06 * cinder, 0.16 + 0.02 * cinder, 0.17], forest = [0.07, 0.1, 0.08]
+  const rock = [0.25 + 0.06 * cinder, 0.17 + 0.02 * cinder, 0.14], forest = [0.13, 0.1, 0.08]   // red-brown cinder (photo)   // leafless larch and dark firs in winter: brown-grey
   const base = rock.map((v, k) => v + (forest[k] - v) * tree)
   // 15-20 km of air over the dark forest and rock: a soft grey-blue with a little violet
   // (photo), the autumn larch and scrub showing rust-brown through it low down; the snow
@@ -100,8 +128,11 @@ function colour(x, z, texel) {
   const far = clamp01((-z - 4000) / 9000)
   const autumn = clamp01((1900 - abs) / 500) * (0.5 + 0.5 * vn(x / 400, z / 400, 7))
   const air = [0.27 + 0.1 * autumn, 0.29 + 0.02 * autumn, 0.4 - 0.04 * autumn]
-  const ground = base.map((v, k) => v + (air[k] - v) * far * 0.62)
-  return ground.map((v, k) => (v + ([0.9, 0.91, 0.95][k] - v) * snow) * detail)
+  const ground = base.map((v, k) => v + (air[k] - v) * far * 0.25)   // the rest of the air is the renderer's haze
+  const tr = trail(x, z, abs, texel) * 0.8
+  const out = ground.map((v, k) => (v + ([0.9, 0.91, 0.95][k] - v) * snow) * detail)
+  // the track: pale cinder on bare ground, a darker trodden line through the snow
+  return out.map((v, k) => v + (snow > 0.5 ? (v * 0.72 - v) : ([0.42, 0.36, 0.33][k] - v)) * tr)
 }
 async function paint(R, TW, TH, file) {
   const c = createCanvas(TW, TH), ctx = c.getContext('2d'), img = ctx.createImageData(TW, TH)
