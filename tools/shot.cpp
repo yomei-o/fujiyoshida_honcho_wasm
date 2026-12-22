@@ -55,6 +55,7 @@ int main(int argc,char** argv) {
   kc::Post post;
   if(getenv("KC_NOPOST")){post.grain=0;post.distortion=0;}
   if(getenv("KC_SHARPEN"))post.sharpen=(float)atof(getenv("KC_SHARPEN"));
+  if(getenv("KC_BIAS"))post.bias=(float)atof(getenv("KC_BIAS"));
   int frames=getenv("KC_FRAMES")?atoi(getenv("KC_FRAMES")):24;
   kc::DrawStats st;
   for(int k=0;k<frames;k++){

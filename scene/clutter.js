@@ -48,14 +48,14 @@ function vendingMachine(group, x, z, side, m) {
 function bicycle(group, x, z, side, m) {
   const y0 = streetY(z) + 0.15
   const g = new THREE.Group()
-  const R = 0.33
+  const R = 0.33, frame = pick(m.frames)
   for (const dz of [-0.52, 0.52]) {
     const wheel = new THREE.Mesh(new THREE.TorusGeometry(R, 0.022, 6, 24), m.tyre)
     wheel.rotation.y = Math.PI / 2; wheel.position.set(0, R, dz); g.add(wheel)
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.08, 6), m.steel)
     hub.rotation.z = Math.PI / 2; hub.position.set(0, R, dz); g.add(hub)
   }
-  const tube = (a, b, r = 0.016, mat = m.frame) => {
+  const tube = (a, b, r = 0.016, mat = frame) => {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b)
     const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, va.distanceTo(vb), 6), mat)
     t.position.copy(va).add(vb).multiplyScalar(0.5)
@@ -131,9 +131,9 @@ export function buildClutter() {
     }),
     binBody: paint(0x2f6a9a, { rough: 0.5, name: 'recycleBin' }), binLid: paint(0xd8d8d0, { rough: 0.5, name: 'recycleLid' }),
     tyre: paint(0x161616, { rough: 0.8, name: 'tyre' }),
-    steel: paint(0xb8bcbe, { rough: 0.3, metal: 0.8, name: 'bikeSteel' }),
-    frame: paint(0x8a8c8e, { rough: 0.4, metal: 0.5, name: 'bikeFrame' }),
-    basket: new THREE.MeshStandardMaterial({ color: 0x9a9ea0, roughness: 0.4, metalness: 0.6, wireframe: false, name: 'basket' }),
+    steel: paint(0x8a8e90, { rough: 0.45, metal: 0.6, name: 'bikeSteel', weather: { rust: 0.3, grime: 0.3 } }),
+    frames: [0x2a2a2c, 0x6a6e72, 0x7a1e1e, 0x1e3a5a, 0xd8d4c8, 0x3a4a2a].map(c => paint(c, { rough: 0.5, name: 'bikeFrame', weather: { grime: 0.3 } })),
+    basket: new THREE.MeshStandardMaterial({ color: 0x6a6e70, roughness: 0.5, metalness: 0.5, name: 'basket' }),
     cone: new THREE.MeshStandardMaterial({ map: canvasTexture(16, 64, (c, w, h) => {
       c.fillStyle = '#e8501a'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8e8e2'; c.fillRect(0, 14, w, 8); c.fillRect(0, 30, w, 8)
     }), roughness: 0.6, side: THREE.DoubleSide, name: 'cone' }),

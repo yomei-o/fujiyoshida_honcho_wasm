@@ -17,7 +17,7 @@ export const GRADE = 0.04                       // the street climbs toward Fuji
 export const FUJI = { x: -139, z: -15969, h: 3006 }   // real summit (bake/fujidem.mjs), a little left of the street
 
 // Winter evening: the sun low in the west-south-west, a little behind the right-hand shops.
-export const SUN_DIR = new THREE.Vector3(0.97, 0.06, 0.12).normalize()
+export const SUN_DIR = new THREE.Vector3(0.97, 0.12, 0.12).normalize()
 export const SUN_COLOR = new THREE.Color(1.0, 0.74, 0.5)
 export const SUN_INTENSITY = 7.5
 

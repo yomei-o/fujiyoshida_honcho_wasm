@@ -193,7 +193,7 @@ struct Post {
   float bloom=.22f,shafts=1;
   float sharpen=.6f;   // contrast-adaptive sharpening (0 = off)
   bool autoExposure=true;
-  float bias=-.35f;   // a dusk street: darker than the auto exposure's middle grey
+  float bias=-.6f;    // a dusk street in shade: well under the auto exposure's middle grey, so the lamps and windows carry it
   float saturation=1.3f,contrast=.35f;   // final grade after AgX
   float wbR=.88f,wbG=.97f,wbB=1.15f;      // white balance: the cool shade of a winter dusk (photo)
 };

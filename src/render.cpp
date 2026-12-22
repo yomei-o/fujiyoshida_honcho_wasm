@@ -524,15 +524,17 @@ void buildShadow(Scene& s) {
   Vec3 eye=L.sunDir*300;
   Vec3 rx=normalize(cross(fwd,{0,1,0}));
   Vec3 ry=cross(rx,fwd);
-  // Fit the light-space rectangle to the region that matters (|x| < 64, z -48..100).
+  // Fit the light-space rectangle to the region that matters: the whole modelled street
+  // (|x| < 40, z -660..630, scene/world.js STREET) up its 4 % grade, buildings included.
   float left=1e9f,right=-1e9f,bottom=1e9f,top=-1e9f;
   for(int k=0;k<8;k++){
-    Vec3 p{k&1?64.f:-64.f,k&2?36.f:-6.f,k&4?100.f:-48.f};
+    float pz=k&4?630.f:-660.f,gy=-pz*.04f;
+    Vec3 p{k&1?40.f:-40.f,gy+(k&2?36.f:-6.f),pz};
     Vec3 d=p-eye;
     left=std::min(left,dot(d,rx));right=std::max(right,dot(d,rx));
     bottom=std::min(bottom,dot(d,ry));top=std::max(top,dot(d,ry));
   }
-  sh.w=4096;sh.h=std::clamp((int)std::lround(4096*(top-bottom)/(right-left)),512,4096);
+  sh.w=8192;sh.h=std::clamp((int)std::lround(8192*(top-bottom)/(right-left)),768,4096);
   sh.depth.assign((size_t)sh.w*sh.h,1e9f);
   sh.dyn.clear();
   float sx=sh.w/(right-left),sy=sh.h/(top-bottom);
