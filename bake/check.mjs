@@ -1,4 +1,4 @@
-// node check.mjs [out-dir] — open docs/ in the installed Chrome with WebGL and WebGPU switched
+// node check.mjs [out-dir] — open docs/ in headless Chromium with WebGL and WebGPU switched
 // off, wait for the scene, then save screenshots: the start, after walking down the slope, and
 // at the crossing. Run it through build/lowpri.sh (one core, idle) on a shared machine.
 //   CHROME=<path to chrome.exe>  QUERY='?st&scale=0.5'
@@ -20,8 +20,8 @@ const server = createServer(async (req, res) => {
 }).listen(0, '127.0.0.1')
 await new Promise(r => server.once('listening', r))
 const url = process.env.URL ?? `http://127.0.0.1:${server.address().port}/${process.env.QUERY ?? '?st&scale=0.5&fps=4'}`
-const chrome = process.env.CHROME ?? 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'
-const browser = await chromium.launch({ executablePath: chrome, headless: true,
+// CHROME=<path> to use an installed Chrome; otherwise Playwright's own Chromium
+const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), headless: true,
   args: ['--disable-gpu', '--disable-webgl', '--disable-3d-apis', '--disable-webgpu'] })
 const kill = setTimeout(() => { console.log('timeout'); browser.close(); server.close(); process.exit(2) }, 600000)
 try {
