@@ -145,7 +145,7 @@ void beginScene(Scene& s,int nMovers) {
   if(s.sky.hasSun){s.light.sunDir=s.sky.sunDir;s.light.sunRadiance=s.sky.sunRadiance;}
   if(s.light.sunDir.y>.3f){   // midday: the shade is lit by a blue sky already, no extra grade
     s.light.day=true;s.light.giStrength=.22f;s.light.giDesat=.8f;s.light.giTint={1.06f,.98f,.86f};   // deep shade under the arcades (photo)
-    s.light.distantTint={.85f,.85f,.9f};s.light.distantSun=1.f;s.light.hazeDensity=.000006f;   // clear winter air (photo)
+    s.light.distantTint={.85f,.85f,.9f};s.light.distantSun=1.f;s.light.hazeDensity=.000016f;   // winter air: Fuji's lower slopes blue-violet (photo)
   }
   s.movers.assign(std::max(0,nMovers),Mover());
 }

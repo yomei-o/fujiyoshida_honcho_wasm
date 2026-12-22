@@ -114,6 +114,57 @@ function boardTexture(bg, fg, lines) {
     lines.forEach((t, i) => { c.font = `bold ${i ? 11 : 15}px sans-serif`; c.fillText(t, w / 2, 20 + i * 20) })
   })
 }
+// Props placed one by one where the photo has them along the left-hand pavement near the
+// start view: a bus stop, blue road signs, projecting name boards, a drinks machine, plants.
+function signPost(group, x, z, h, m) {
+  const y0 = streetY(z) + 0.15
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, h, 8), m.post)
+  p.position.set(x, y0 + h / 2, z); group.add(p)
+  return y0
+}
+function facing(mesh, x, y, z) { mesh.position.set(x, y, z); group0.add(mesh) }
+let group0 = null
+function photoProps(group, m) {
+  group0 = group
+  const L = -(ROAD_HALF + 0.35)
+  // bus stop: a round plate on a post with the timetable panel below
+  {
+    const z = 528, y0 = signPost(group, L, z, 2.5, m)
+    facing(new THREE.Mesh(new THREE.CircleGeometry(0.28, 20), m.busPlate), L, y0 + 2.3, z + 0.04)
+    facing(new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.55), m.timetable), L, y0 + 1.5, z + 0.04)
+  }
+  // blue pedestrian-crossing sign and a blue route sign further up
+  {
+    const z = 505, y0 = signPost(group, L, z, 3.1, m)
+    facing(new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), m.crossing), L, y0 + 2.8, z + 0.04)
+  }
+  {
+    const z = 452, y0 = signPost(group, L - 0.1, z, 3.6, m)
+    facing(new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.85), m.route), L + 0.4, y0 + 3.2, z + 0.04)
+  }
+  // projecting vertical name boards on the near left fronts (white with green or black letters)
+  for (const [z, mat, y] of [[574, m.board1, 4.2], [556, m.board2, 3.9], [541, m.board3, 4.4]]) {
+    const y0 = streetY(z) + 0.15
+    // standing out from the wall into the street, read from up and down the pavement
+    const bx = -(FRONT_X - 0.42)
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 2.6, 0.08), m.boardEdge)
+    b.position.set(bx, y0 + y, z); group.add(b)
+    for (const dz of [-0.045, 0.045]) {
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 2.52), mat)
+      f.position.set(bx, y0 + y, z + dz); f.rotation.y = dz > 0 ? 0 : Math.PI; group.add(f)
+    }
+  }
+  vendingMachine(group, -(FRONT_X - 0.55), 548, -1, m)
+  potPlant(group, -(FRONT_X - 0.4), 586, m); potPlant(group, -(FRONT_X - 0.4), 583.5, m); potPlant(group, -(FRONT_X - 0.45), 563, m)
+}
+function plateTex(draw, w = 64, h = 64) { return canvasTexture(w, h, draw) }
+function vBoard(text, bg, fg) {
+  return new THREE.MeshStandardMaterial({ roughness: 0.6, name: 'nameBoardV', map: plateTex((c, w, h) => {
+    c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 3; c.strokeRect(2, 2, w - 4, h - 4)
+    c.fillStyle = fg; c.font = 'bold 40px "Hiragino Mincho ProN", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    const ch = [...text]; ch.forEach((k, i) => c.fillText(k, w / 2, (i + 0.5) * h / ch.length))
+  }, 64, 280) })
+}
 export function buildClutter() {
   const group = new THREE.Group()
   group.name = 'clutter'
@@ -145,11 +196,38 @@ export function buildClutter() {
       ['#f4f0e0', '#a0201a', ['セール', '全品', '割引']], ['#2a2a2a', '#f0e8c8', ['喫茶', 'コーヒー', 'ケーキ']]]
       .map(([b, f, l]) => new THREE.MeshStandardMaterial({ map: boardTexture(b, f, l), roughness: 0.7, name: 'aBoard' })),
   }
+  Object.assign(m, {
+    post: paint(0x9a9ea0, { rough: 0.5, metal: 0.5, name: 'signPost', weather: { grime: 0.3 } }),
+    busPlate: new THREE.MeshStandardMaterial({ roughness: 0.5, name: 'busPlate', map: plateTex((c, w, h) => {
+      c.fillStyle = '#f4f4f0'; c.beginPath(); c.arc(32, 32, 31, 0, 7); c.fill()
+      c.strokeStyle = '#2a5a9a'; c.lineWidth = 7; c.beginPath(); c.arc(32, 32, 26, 0, 7); c.stroke()
+      c.fillStyle = '#2a5a9a'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('バス', 32, 33)
+    }) }),
+    timetable: new THREE.MeshStandardMaterial({ roughness: 0.5, name: 'timetable', map: plateTex((c, w, h) => {
+      c.fillStyle = '#eeeee8'; c.fillRect(0, 0, w, h); c.fillStyle = '#333'
+      for (let y = 10; y < h - 4; y += 5) c.fillRect(6, y, w - 12 - (y * 7) % 13, 2)
+    }) }),
+    crossing: new THREE.MeshStandardMaterial({ roughness: 0.5, name: 'crossingSign', map: plateTex((c, w, h) => {
+      c.fillStyle = '#2a5aa8'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'
+      c.beginPath(); c.moveTo(32, 8); c.lineTo(58, 56); c.lineTo(6, 56); c.closePath(); c.fill()
+      c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(32, 26, 4, 0, 7); c.fill(); c.fillRect(30, 30, 4, 12); c.fillRect(24, 50, 16, 3)
+    }) }),
+    route: new THREE.MeshStandardMaterial({ roughness: 0.5, name: 'routeSign', map: plateTex((c, w, h) => {
+      c.fillStyle = '#2a5aa8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(3, 3, w - 6, h - 6)
+      c.fillStyle = '#fff'; c.font = 'bold 16px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'
+      c.fillText('市役所', 10, 22); c.fillText('駅', 10, 50); c.fillRect(70, 18, 34, 6); c.beginPath(); c.moveTo(104, 10); c.lineTo(118, 21); c.lineTo(104, 32); c.fill()
+      c.fillRect(70, 46, 34, 6); c.beginPath(); c.moveTo(104, 38); c.lineTo(118, 49); c.lineTo(104, 60); c.fill()
+    }, 128, 72) }),
+    board1: vBoard('山田時計店', '#efece2', '#1f5a3a'), board2: vBoard('丸一書店', '#f2efe6', '#1a1a1a'), board3: vBoard('富士屋', '#e8d8a0', '#5a2a1a'),
+    boardEdge: paint(0x6a6a66, { rough: 0.6, metal: 0.3, name: 'boardEdge' }),
+  })
+  photoProps(group, m)
   for (const side of [-1, 1]) {
     for (let z = STREET.z1 - 8; z > 120; ) {
       const near = z > 380
       z -= near ? 3 + rnd() * 6 : 8 + rnd() * 16
       if (inCross(z, 3)) continue
+      if (side < 0 && z > 440) continue   // placed by hand (photoProps)
       const xs = side * (FRONT_X - 0.45), r = rnd()
       if (r < 0.05) vendingMachine(group, side * (FRONT_X - 0.55), z, side, m), z -= 1.5
       else if (r < 0.32) { const n = 1 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) bicycle(group, side * (FRONT_X - 0.75), z - k * 0.62, side, m); z -= n * 0.62 }

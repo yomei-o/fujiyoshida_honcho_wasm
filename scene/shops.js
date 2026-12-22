@@ -489,8 +489,8 @@ export function buildShops() {
         // pipe frame: posts at the kerb, a front beam, rafters back to the wall
         // dark-brown posts along the kerb every 2-3 m (photo), rising above the canvas, with a
         // rafter from each back to the wall
-        for (let pz = z0 + 0.2 + rnd() * 0.6; pz < z1 - 0.1; pz += 2.8 + rnd() * 1.0) {
-          const ph = 3.3 + rnd() * 0.4
+        for (let pz = z0 + 0.2 + rnd() * 0.6; pz < z1 - 0.1; pz += 2.4 + rnd() * 1.6) {
+          const ph = yo - y0 - 0.03   // up to the awning frame, which sits on them (photo)
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, ph, 0.1), postM)
           post.position.set(xo + side * 0.06, y0 + ph / 2, pz); group.add(post)
           const raf = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, Math.hypot(xf - xo, ya - yo), 6), frame)
@@ -500,8 +500,8 @@ export function buildShops() {
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, z1 - z0, 6), frame)
         beam.rotation.x = Math.PI / 2; beam.position.set(xo + side * 0.03, yo - 0.47, (z0 + z1) / 2); group.add(beam)
         // lanterns under the canvas, a little in from the front
-        const red = rnd() < 0.15
-        if (rnd() < 0.75) for (let lz = z0 + 0.8 + rnd(); lz < z1 - 0.5; lz += 2.6 + rnd() * 1.5) {
+        const red = rnd() < 0.1
+        if (rnd() < 0.45) for (let lz = z0 + 0.8 + rnd() * 2; lz < z1 - 0.5; lz += 3.5 + rnd() * 3.5) {
           const lx = xo - side * 0.25, ly = yo - 0.62
           const l = new THREE.Mesh(red ? lanternGeo : globeGeo, red ? lantern : globe); l.position.set(lx, ly, lz); group.add(l)
           for (const dy of red ? [0.21, -0.21] : [0.2]) {

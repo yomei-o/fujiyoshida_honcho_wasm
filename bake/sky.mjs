@@ -200,12 +200,12 @@ if (ATMOS) {
     if (DAY) {
       const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
       const t = Math.pow(Math.max(y, 0), 0.32)
-      let g = [0.50 + (0.015 - 0.50) * t, 0.74 + (0.20 - 0.74) * t, 1.0 + (0.92 - 1.0) * t]
+      let g = [0.42 + (0.015 - 0.42) * t, 0.64 + (0.20 - 0.64) * t, 1.0 + (0.92 - 1.0) * t]   // a deep winter blue (photo)
       const cl = Math.min(1, Math.max(0, cloud - 1) * 2.5)
       g = g.map(v => v + (1 - v) * cl)
       const gl = 0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2]
       // the horizon of thin high air stays bright all round, not only toward the sun
-      c = g.map(v => v * lum / gl * (1 + 0.9 * (1 - t)) * (1 + 0.6 * cl))
+      c = g.map(v => v * lum / gl * (1 + 0.4 * (1 - t)) * (1 + 0.6 * cl))
     }
     // Altiplano sunset (EVE=1): lavender-blue overhead, the horizon glowing orange toward the
     // sun and pink away from it, clouds lit orange from below (the photo of the salt flat).

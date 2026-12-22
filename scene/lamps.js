@@ -126,6 +126,32 @@ function utilityPole(group, x, z, m, H = 11.5) {
     band.position.set(x, y0 + hy + 0.6, z); group.add(band)
   }
   // telecom cables lower down
+  // telecom hardware (photo): closure boxes on the cable bundle, a black cable wrap round the
+  // pole where the drops come off, now and then a small street light on an arm over the road
+  for (let k = 0, n = Math.floor(rnd() * 3); k < n; k++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.5, 0.18 + rnd() * 0.1), m.closure)
+    b.position.set(x + out * (0.3 + k * 0.15), y0 + H - 3.9 - k * 0.5, z + (rnd() - 0.5) * 0.6); group.add(b)
+  }
+  if (rnd() < 0.7) {
+    const wr = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.5 + rnd() * 0.8, 10), m.wrap)
+    wr.position.set(x, y0 + H - 4.6 - rnd(), z); group.add(wr)
+  }
+  if (rnd() < 0.35) {
+    const ay = y0 + H - 3.0 - rnd() * 1.5
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 6), m.steel)
+    arm.rotation.z = Math.PI / 2 - 0.25 * out; arm.position.set(x + out * 0.68, ay + 0.15, z); group.add(arm)
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.2), m.steel)
+    head.position.set(x + out * 1.35, ay + 0.3, z); group.add(head)
+  }
+  if (rnd() < 0.5) {   // a third, lower cross-arm with its own insulators
+    const ly = y0 + H - 2.6
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.08), m.steel)
+    arm.position.set(x, ly, z); group.add(arm)
+    for (const dx of [-0.5, 0.5]) {
+      const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.12, 8), m.insulator)
+      ins.position.set(x + dx, ly + 0.1, z); group.add(ins)
+    }
+  }
   // (photo: a thick bunch of them, two or three levels of six to ten cables, lashed bundles)
   for (let k = 0; k < 9; k++) tops.push([x + (0.12 + (k % 3) * 0.07) * Math.sign(-x), y0 + H - 3.6 - Math.floor(k / 3) * 0.45 - (k % 3) * 0.06, z + ((k % 3) - 1) * 0.05])
   // pole step bolts
@@ -248,11 +274,13 @@ export function buildLamps() {
     banner: new THREE.MeshStandardMaterial({ map: bannerTexture(), emissive: 0xffffff, emissiveMap: bannerTexture(), emissiveIntensity: 0.9, roughness: 0.8, name: 'banner' }),
     signBox: paint(0x3a332c, { rough: 0.5, metal: 0.3, name: 'signBox' }),
     flowers: new THREE.MeshStandardMaterial({ color: 0xd88fb8, roughness: 0.9, name: 'poleFlowers' }),
-    concrete: paint(0x7e807e, { rough: 0.85, name: 'polConcrete', weather: { grime: 0.5, streaks: 0.4 } }), steel: M.galvanised(),
+    concrete: paint(0x7e807e, { rough: 0.85, name: 'polConcrete', weather: { grime: 0.5, streaks: 0.4 } }), steel: paint(0x8c9092, { rough: 0.7, metal: 0.3, name: 'poleSteel', weather: { rust: 0.25, grime: 0.3 } }),
     poleAds: [['#f6f2e6', '#1a3a7a', '内科医院', 'この先100m'], ['#f3d23a', '#1a1a1a', '学習塾', '200m先'], ['#f6f2e6', '#a01a1a', '歯科', '左折50m'],
       ['#f6f2e6', '#1a5a2a', '不動産', '駅前通り'], ['#2a4a8a', '#ffffff', '整骨院', 'すぐそこ'], ['#f3d23a', '#a01a1a', '葬祭', '300m先']]
       .map(([bg, fg, n, sub]) => new THREE.MeshStandardMaterial({ map: poleAdTexture(bg, fg, n, sub), roughness: 0.4, name: 'poleAd' })),
     insulator: paint(0x8a8f8c, { rough: 0.3, name: 'insulator' }),
+    closure: paint(0x2a2a2a, { rough: 0.6, name: 'cableClosure' }),
+    wrap: paint(0x1c1c1c, { rough: 0.7, name: 'cableWrap' }),
     cable: M.cable(),
     guard: new THREE.MeshStandardMaterial({ map: guardTexture(), roughness: 0.6, side: THREE.DoubleSide, name: 'poleGuard' }),
     signPole: paint(0x8a9094, { rough: 0.5, metal: 0.5, name: 'signPole', weather: { grime: 0.3 } }),
@@ -261,13 +289,13 @@ export function buildLamps() {
     red: new THREE.MeshStandardMaterial({ color: 0x220000, emissive: 0xff2414, emissiveIntensity: 6, name: 'signalRed' }),
   }
   // overhead signs beyond the first crossing and further up (photo)
-  overheadSign(group, 372, m)   // ~220 m ahead of the start (photo)
+  overheadSign(group, 372, m, 0.85)   // ~220 m ahead of the start (photo), a modest board
   for (const c of CROSS) if (c.signals) { signals(group, c, m); junctionLights(group, c, m) }
   // (no ornamental lamp poles: the photo's street has only the arcade posts and utility poles)
   // utility poles on both pavements at the shop line, every ~32 m, and their lines
   for (const side of [-1, 1]) {
     let prev = null
-    for (let z = STREET.z1 - 2 + side * 5; z > STREET.z0 + 10; z -= 30 + rnd() * 6) {
+    for (let z = STREET.z1 - 2 + side * 5; z > STREET.z0 + 10; z -= 24 + rnd() * 16) {
       if (inCross(z, 1.5)) z -= 14
       const x = side * (ROAD_HALF + 0.2)
       const tops = utilityPole(group, x, z, m, 10.5 + rnd() * 2)
