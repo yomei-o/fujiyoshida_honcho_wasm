@@ -12,9 +12,13 @@ const pick = a => a[Math.floor(rnd() * a.length)]
 
 // Upper-floor facade designs: 8 m wide, 6 m (two floors) tall, white so the material colour
 // tints the wall; windows, sills and siding drawn in.
+// Lit windows for the window-grid designs 0-5: the rooms upstairs where people live, a warm
+// glow through the curtains at dusk (emissive maps over the same layout).
+const litWindows = []
 function facadeTextures() {
   const designs = []
   for (let d = 0; d < 6; d++) {
+    const rects = []
     const t = canvasTexture(512, 384, (c, w, h) => {
       c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h)
       if (d % 3 === 1) {   // horizontal siding
@@ -29,6 +33,7 @@ function facadeTextures() {
         const ww = n === 1 ? w * 0.7 : w / n * 0.62, wh = fh * (d % 2 ? 0.45 : 0.55)
         for (let i = 0; i < n; i++) {
           const cx = (i + 0.5) * w / n, x = cx - ww / 2, y = f * fh + fh * 0.22
+          rects.push([x, y, ww, wh])
           c.fillStyle = 'rgba(70,70,70,1)'; c.fillRect(x - 5, y - 5, ww + 10, wh + 10)   // frame
           const g = c.createLinearGradient(0, y, 0, y + wh)
           g.addColorStop(0, '#2b3440'); g.addColorStop(1, '#4b5560')
@@ -44,6 +49,23 @@ function facadeTextures() {
     })
     t.wrapS = t.wrapT = THREE.RepeatWrapping
     designs.push(t)
+    // one or two of the windows lit: warm through a curtain, brighter in the middle, the sash dark
+    const e = canvasTexture(512, 384, (c, w, h) => {
+      c.fillStyle = '#000'; c.fillRect(0, 0, w, h)
+      const on = rects.filter(() => rnd() < 0.45)
+      if (!on.length) on.push(rects[Math.floor(rnd() * rects.length)])
+      for (const [x, y, ww, wh] of on) {
+        const g = c.createRadialGradient(x + ww / 2, y + wh / 2, 4, x + ww / 2, y + wh / 2, Math.max(ww, wh) * 0.7)
+        const warm = rnd() < 0.85
+        g.addColorStop(0, warm ? '#ffc47a' : '#dfe8f4'); g.addColorStop(1, warm ? '#6a3a14' : '#5a6878')
+        c.fillStyle = g; c.fillRect(x, y, ww, wh)
+        // curtain folds
+        for (let k = x; k < x + ww; k += 7) { c.fillStyle = `rgba(0,0,0,${0.12 + rnd() * 0.12})`; c.fillRect(k, y, 3, wh) }
+        c.fillStyle = '#000'; c.fillRect(x + ww / 2 - 2, y, 4, wh)
+      }
+    })
+    e.wrapS = e.wrapT = THREE.RepeatWrapping
+    litWindows.push(e)
   }
   // 6-8: 看板建築 (the whole upper front a flat board with the shop's name; tinted by the wall
   // colour, so drawn light), 9: small square mosaic tiles, 10: corrugated metal siding,
@@ -315,8 +337,10 @@ export function buildShops() {
       group.add(new THREE.Mesh(body, wall))
       // upper facade (just proud of the body face)
       const fi = Math.floor(rnd() * facades.length)
-      const fm = cached('fa' + fi + wallC, () => {
+      const lit = fi < 6 && rnd() < 0.6
+      const fm = cached('fa' + fi + wallC + (lit ? 'L' : ''), () => {
         const m = new THREE.MeshStandardMaterial({ map: facades[fi], color: fi >= 9 ? 0xffffff : wallC, roughness: 0.85, name: 'facade' })
+        if (lit) { m.emissive.set(0xffffff); m.emissiveMap = litWindows[fi]; m.emissiveIntensity = 1.3 }
         m.userData.weather = { streaks: 0.6, grime: 0.4 }
         return m
       })
