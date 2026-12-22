@@ -188,6 +188,10 @@ function vBoard(text, bg, fg) {
     c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 3; c.strokeRect(2, 2, w - 4, h - 4)
     c.fillStyle = fg; c.font = 'bold 40px "Hiragino Mincho ProN", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
     const ch = [...text]; ch.forEach((k, i) => c.fillText(k, w / 2, (i + 0.5) * h / ch.length))
+    // worn (photo): faded at the top, rust from the fixings, dirt streaks
+    const f = c.createLinearGradient(0, 0, 0, h); f.addColorStop(0, 'rgba(240,236,226,.25)'); f.addColorStop(1, 'rgba(240,236,226,0)'); c.fillStyle = f; c.fillRect(0, 0, w, h)
+    for (const bx of [6, w - 6]) { const g = c.createLinearGradient(0, 6, 0, 120); g.addColorStop(0, 'rgba(120,60,25,.5)'); g.addColorStop(1, 'rgba(120,60,25,0)'); c.fillStyle = g; c.fillRect(bx - 2, 6, 4, 120) }
+    for (let i = 0; i < 10; i++) { c.fillStyle = `rgba(60,50,40,${0.05 + Math.random() * 0.1})`; c.fillRect(Math.random() * w, Math.random() * h * 0.6, 2, 30 + Math.random() * 90) }
   }, 64, 280) })
 }
 export function buildClutter() {

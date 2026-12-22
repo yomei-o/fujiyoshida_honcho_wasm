@@ -228,6 +228,19 @@ function verticalSignTexture(text, bg, fg) {
     c.textAlign = 'center'; c.textBaseline = 'middle'
     const chars = [...text.replace(/ /g, '')]
     chars.forEach((ch, i) => c.fillText(ch, w / 2, (i + 0.5) * h / chars.length))
+    // years of weather (photo: the boards are worn): the paint faded and chalky toward the top,
+    // rust bleeding from the bolts and the frame, dirt streaks running down, a grimy foot
+    const fade = c.createLinearGradient(0, 0, 0, h)
+    fade.addColorStop(0, `rgba(240,236,226,${0.15 + rnd() * 0.2})`); fade.addColorStop(1, 'rgba(240,236,226,0)')
+    c.fillStyle = fade; c.fillRect(0, 0, w, h)
+    for (const [bx, by] of [[10, 10], [w - 10, 10], [10, h - 10], [w - 10, h - 10]]) {
+      const g = c.createLinearGradient(0, by, 0, by + 60 + rnd() * 80)
+      g.addColorStop(0, 'rgba(120,60,25,.55)'); g.addColorStop(1, 'rgba(120,60,25,0)')
+      c.fillStyle = g; c.fillRect(bx - 2, by, 4 + rnd() * 3, 60 + rnd() * 80)
+    }
+    for (let i = 0; i < 18; i++) { c.fillStyle = `rgba(60,50,40,${0.05 + rnd() * 0.1})`; c.fillRect(rnd() * w, rnd() * h * 0.6, 1 + rnd() * 3, 30 + rnd() * 120) }
+    const foot = c.createLinearGradient(0, h * 0.75, 0, h); foot.addColorStop(0, 'rgba(50,40,30,0)'); foot.addColorStop(1, 'rgba(50,40,30,.35)')
+    c.fillStyle = foot; c.fillRect(0, h * 0.75, w, h * 0.25)
   })
 }
 function stripeTexture(a, b) {
@@ -545,14 +558,14 @@ export function buildShops() {
         }
       }
       // projecting vertical sign on some upper floors
-      if (rnd() < 0.25) {
+      if (rnd() < 0.19) {
         const vt = pick(TRADES)
         // photo: mostly white boards with black or dark-green lettering, now and then a maroon
         // board with gold lettering
         const [b2, f2] = pick([['#e6e0d2', '#1a1a1a'], ['#e6e0d2', '#1f4a2a'], ['#e6e0d2', '#1a1a1a'], ['#5e3a32', '#e0c890'], ['#e4ddcc', '#1d2a55'], ['#4e6070', '#f0f0ea']])
         const vm = cached('v' + vt + b2, () => new THREE.MeshStandardMaterial({ map: verticalSignTexture(vt, b2, f2), roughness: 0.6, name: 'vsign' }))
-        const tall = floors >= 3 && rnd() < 0.5, VH = tall ? 4.8 : 3.4
-        const box = new THREE.BoxGeometry(0.9, VH, 0.25)
+        const tall = floors >= 3 && rnd() < 0.5, VH = (tall ? 4.4 : 2.6) + rnd() * 0.9, VW = 0.6 + rnd() * 0.4
+        const box = new THREE.BoxGeometry(VW, VH, 0.2 + rnd() * 0.1)
         // UVs: the sign texture on both broad faces (±Z), plain edges
         const uv = box.attributes.uv
         for (let i = 0; i < uv.count; i++) if (i < 16) uv.setXY(i, 0.02, 0.02)
@@ -646,6 +659,18 @@ export function buildShops() {
       const fa = new THREE.BoxGeometry(0.25, 0.6, w - 0.6); fa.translate(x0 - side * 0.12, y0 + 2.95, (z0 + z1) / 2)
       add(cached('farFascia' + (fi % 3), () => paint([0xe8e2d4, 0x6a3a30, 0x3e4a5e][fi % 3], { rough: 0.6, name: 'farFascia' })), fa)
     }
+    // poles along the far road and a few rooftop signboards, for depth
+    const poleG = [], signG = []
+    for (const side of [-1, 1]) for (let z = STREET.z0 - 10 - rnd() * 20; z > -2400; z -= 26 + rnd() * 18) {
+      const y0 = streetY(z) + 0.15, H = 10 + rnd() * 2, p = new THREE.CylinderGeometry(0.1, 0.15, H, 6)
+      p.translate(side * (ROAD_HALF + 0.2), y0 + H / 2, z); poleG.push(p)
+      const arm = new THREE.BoxGeometry(1.6, 0.08, 0.08); arm.translate(side * (ROAD_HALF + 0.2), y0 + H - 0.4, z); poleG.push(arm)
+      if (rnd() < 0.25) {
+        const sgn = new THREE.BoxGeometry(0.2, 1.4, 3 + rnd() * 3); sgn.translate(side * (FRONT_X + 0.8), y0 + 8 + rnd() * 4, z + 6); signG.push(sgn)
+      }
+    }
+    add(cached('farPole', () => paint(0x7e807e, { rough: 0.85, name: 'farPole' })), mergeGeometries(poleG))
+    add(cached('farSign', () => paint(0xe2ddd0, { rough: 0.6, name: 'farSign' })), mergeGeometries(signG))
     for (const [mat, gs] of byMat) {
       const mesh = new THREE.Mesh(mergeGeometries(gs), mat)
       // the tiled window facades far up the road: lit as distant (no split into small triangles)

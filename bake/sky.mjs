@@ -258,7 +258,7 @@ if (ATMOS) {
         const rim = Math.min(1, Math.max(0, (cloudFbm(px * 2.2 + 0.05, pz * 6 + 0.04) - d) * 6 + 0.5))   // the side toward the light
         const cl2 = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
         const litC = lerp3([1.0, 0.62, 0.55], [1.0, 0.55, 0.28], tw).map(v => v * cl2 * (1.25 + 0.9 * rim))
-        const shadeC = [0.62, 0.56, 0.72].map(v => v * cl2 * 0.75)
+        const shadeC = [0.5, 0.46, 0.62].map(v => v * cl2 * 0.62)   // darker lavender bases
         const cc2 = lerp3(shadeC, litC, 0.35 + 0.65 * rim)
         c = lerp3(c, cc2, cov * 0.9)
       }
@@ -300,8 +300,8 @@ const t0 = transmit(SUNSET), t1 = transmit(TARGET)
 // The evening colour is graded, not physical: carry over the brightness ratio only and give
 // a high sun a near-white colour.
 const Y = t => 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2]
-const col = DAY ? [1.0, 0.93, 0.83] : [1.0, 0.74, 0.5]   // midday: a warm winter sun (photo)
-const sunRad = col.map(c => 7.5 * 0.777 * c / Y(col) * (DAY ? Y(t1) / Y(t0) : 1))
+const col = DAY ? [1.0, 0.93, 0.83] : [1.0, 0.68, 0.38]   // midday: a warm winter sun (photo); dusk: gold
+const sunRad = col.map(c => 7.5 * 0.777 * c / Y(col) * (DAY ? Y(t1) / Y(t0) : 1.2))   // dusk a little stronger: the gold band on the upper fronts
 const trailer = new DataView(new ArrayBuffer(28))
 ;[83, 85, 78, 48].forEach((c, i) => trailer.setUint8(i, c))   // 'SUN0'
 ;[TARGET.x, TARGET.y, TARGET.z, ...sunRad].forEach((v, i) => trailer.setFloat32(4 + i * 4, v, true))
