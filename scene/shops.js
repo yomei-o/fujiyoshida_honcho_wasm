@@ -272,7 +272,11 @@ export function buildShops() {
     c.fillStyle = 'rgba(60,35,10,.35)'
     for (let y = 6; y < h; y += 9) c.fillRect(0, y, w, 1)
   })
-  const globe = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, emissive: 0xffffff, emissiveMap: globeTex, emissiveIntensity: 1.5, roughness: 0.7, name: 'globeLantern' })
+  const paperTex = canvasTexture(32, 128, (c, w, h) => {   // the paper by day: white, faint ribs
+    c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(120,100,70,.18)'
+    for (let y = 6; y < h; y += 9) c.fillRect(0, y, w, 1)
+  })
+  const globe = new THREE.MeshStandardMaterial({ map: paperTex, color: 0xffffff, emissive: 0xffffff, emissiveMap: globeTex, emissiveIntensity: 1.5, roughness: 0.7, name: 'globeLantern' })
   const globeGeo = new THREE.SphereGeometry(0.2, 14, 10).scale(1, 0.95, 1)
   const lanternCap = paint(0x1a1a1a, { rough: 0.6, name: 'lanternCap' })
   const frame = paint(0x55504a, { rough: 0.6, metal: 0.3, name: 'awningFrame' })

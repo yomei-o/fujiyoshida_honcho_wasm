@@ -144,7 +144,8 @@ void beginScene(Scene& s,int nMovers) {
   if(s.light.sunRadiance.x==0)setupLight(s.light);
   if(s.sky.hasSun){s.light.sunDir=s.sky.sunDir;s.light.sunRadiance=s.sky.sunRadiance;}
   if(s.light.sunDir.y>.3f){   // midday: the shade is lit by a blue sky already, no extra grade
-    s.light.day=true;s.light.giTint={1.f,.9f,.72f};s.light.distantTint={.85f,.85f,.9f};s.light.distantSun=1.f;s.light.hazeDensity=.000006f;   // clear winter air (photo)
+    s.light.day=true;s.light.giStrength=.22f;s.light.giTint={1.04f,.9f,.72f};   // deep shade under the arcades (photo)
+    s.light.distantTint={.85f,.85f,.9f};s.light.distantSun=1.f;s.light.hazeDensity=.000006f;   // clear winter air (photo)
   }
   s.movers.assign(std::max(0,nMovers),Mover());
 }
@@ -173,8 +174,8 @@ int addMaterial(Scene& s,const float f[10],const int maps[3],uint32_t flags,cons
     // by day the lamps, lanterns and lit windows are off; shop interiors and drinks machines
     // still glow a little behind their glass; signals stay on
     const std::string& n=m.name;
-    float k=n=="lampGlow"||n=="globeLantern"||n=="chochin"||n=="facade"||n=="banner"?.06f
-      :n=="shopfront"||n=="vendingFace"||n=="litSign"?.45f:1.f;
+    float k=n=="lampGlow"||n=="globeLantern"||n=="chochin"||n=="facade"||n=="banner"?0.f
+      :n=="shopfront"?.12f:n=="vendingFace"||n=="litSign"?.4f:1.f;
     m.emissive=m.emissive*k;
   }
   {
@@ -512,7 +513,7 @@ void finishScene(Scene& s) {
   fprintf(stderr,"shadow %.0f ms\n",std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count());
 }
 
-void dayPost(Post& p){p.shafts=.15f;p.bloom=.12f;p.bias=-.1f;p.wbR=1.07f;p.wbG=1.f;p.wbB=.84f;p.saturation=1.05f;}
+void dayPost(Post& p){p.shafts=.15f;p.bloom=.12f;p.bias=-.1f;p.wbR=1.03f;p.wbG=1.f;p.wbB=.95f;p.saturation=1.05f;}
 
 } // namespace kc
 
