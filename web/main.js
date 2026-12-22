@@ -132,8 +132,12 @@ function run(M, animate, movers, anim) {
   // In resolution mode, walking or looking around drops to the speed
   // resolution for smoothness; standing still goes back to every pixel.
   const held = new Set()
-  addEventListener('keydown', e => { if (e.code in KEYS) held.add(e.code) })
+  // Only the movement keys count as moving: Shift alone (run, or a screenshot
+  // shortcut such as Cmd+Shift+4) must not drop the resolution.
+  const MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
+  addEventListener('keydown', e => { if (MOVE.has(e.code) && !e.metaKey && !e.ctrlKey && !e.altKey) held.add(e.code) })
   addEventListener('keyup', e => held.delete(e.code))
+  addEventListener('blur', () => held.clear())
   addEventListener('mousemove', () => { if (document.pointerLockElement === view) lastInput = performance.now() })
   addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') lastInput = performance.now() })
   let showInfo = params.get('perf') === '1'
