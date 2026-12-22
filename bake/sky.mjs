@@ -45,6 +45,13 @@ function pano(u, v) {   // bilinear, v = 1 at the top row of the file
   }
   return c
 }
+// value noise for the dusk clouds
+const chash = (i, j) => { const h = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return h - Math.floor(h) }
+const cnoise = (x, y) => {
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
+  return (chash(i, j) * (1 - a) + chash(i + 1, j) * a) * (1 - b) + (chash(i, j + 1) * (1 - a) + chash(i + 1, j + 1) * a) * b
+}
+const cloudFbm = (x, y) => { let s = 0, w = 0.5, f = 1; for (let k = 0; k < 5; k++) { s += w * cnoise(x * f + k * 13.1, y * f - k * 7.7); w *= 0.5; f *= 2.03 } return s / 0.97 }
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 function skyRadiance(x, y, z) {
   const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l
@@ -206,6 +213,18 @@ if (ATMOS) {
       const gl = 0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2]
       // the horizon of thin high air stays bright all round, not only toward the sun
       c = g.map(v => v * lum / gl * (1 + 0.4 * (1 - t)) * (1 + 0.6 * cl))
+      // fair-weather clouds over the far hills and thin streaks higher up (CLOUDS=0: clear):
+      // white sunlit tops, grey-blue bases, crowding toward the horizon
+      if (process.env.CLOUDS !== '0') {
+        const yy = Math.max(y, 0.025), px = x / yy * 0.35, pz = z / yy * 0.35
+        const d = cloudFbm(px * 1.4 + 40, pz * 2.2 + 17)
+        const cov = Math.min(1, Math.max(0, (d - 0.55) * 3)) * sstep(0.12, 0.3, y)   // high up only: the air round Fuji stays clear (photo)
+        const top = Math.min(1, Math.max(0, (cloudFbm(px * 1.4 + 40.04, pz * 2.2 + 17.06) - d) * 5 + 0.55))
+        const cl2 = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+        const white = [1.0, 0.99, 0.97].map(v => v * cl2 * (1.7 + 0.8 * top)), base = [0.72, 0.76, 0.84].map(v => v * cl2 * 1.05)
+        const cc2 = base.map((v, k) => v + (white[k] - v) * top)
+        c = c.map((v, k) => v + (cc2[k] - v) * cov * 0.85)
+      }
     }
     // Altiplano sunset (EVE=1): lavender-blue overhead, the horizon glowing orange toward the
     // sun and pink away from it, clouds lit orange from below (the photo of the salt flat).
@@ -215,7 +234,7 @@ if (ATMOS) {
       const toward = Math.max(0, (x * SUN.x + z * SUN.z) / Math.max(1e-6, Math.hypot(x, z) * Math.hypot(SUN.x, SUN.z)))
       // Fujiyoshida winter dusk (photo): a clear sky, pale peach-yellow along the horizon,
       // grey-blue overhead, no clouds
-      const te = Math.min(1, Math.pow(Math.max(y, 0) / 0.45, 0.8))   // the glow reaches ~25 degrees up
+      const te = Math.min(1, Math.pow(Math.max(y, 0) / 0.3, 0.8))   // the glow reaches ~17 degrees up: blue in the top of the telephoto frame
       // three stops (orange at the horizon, warm yellow, pale cyan-blue overhead): a straight
       // blend of orange and blue goes grey in between
       // toward the sun the glow is orange and yellow; across from it (south, behind Fuji)
@@ -229,6 +248,20 @@ if (ATMOS) {
       g = g.map((v, k) => v + (cc[k] - v) * cl)
       const gl = 0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2]
       c = g.map(v => v * lum / gl * (1.5 + 0.3 * (1 - te)))
+      // a deck of altocumulus streaks drifting from the west (CLOUDS=0 to bake it clear): on
+      // a plane overhead, so they crowd into bands toward the horizon; their undersides lit
+      // pink and orange by the sun below the deck, the far side of each puff in lavender shade
+      if (process.env.CLOUDS !== '0') {
+        const yy = Math.max(y, 0.025), px = x / yy * 0.35, pz = z / yy * 0.35
+        const d = cloudFbm(px * 2.2, pz * 6)
+        let cov = Math.min(1, Math.max(0, (d - 0.42) * 3.5)) * sstep(0.008, 0.05, y)
+        const rim = Math.min(1, Math.max(0, (cloudFbm(px * 2.2 + 0.05, pz * 6 + 0.04) - d) * 6 + 0.5))   // the side toward the light
+        const cl2 = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+        const litC = lerp3([1.0, 0.62, 0.55], [1.0, 0.55, 0.28], tw).map(v => v * cl2 * (1.25 + 0.9 * rim))
+        const shadeC = [0.62, 0.56, 0.72].map(v => v * cl2 * 0.75)
+        const cc2 = lerp3(shadeC, litC, 0.35 + 0.65 * rim)
+        c = lerp3(c, cc2, cov * 0.9)
+      }
     }
     const below = sstep(0.0, -0.04, y)
     return c.map((v, k) => v + ([0.05, 0.075, 0.095][k] - v) * below)

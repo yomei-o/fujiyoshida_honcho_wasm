@@ -622,7 +622,7 @@ void skyAndAir(const View& V,Frame& f,int y0,int y1){
       float tm=1-std::exp(-od);
       {float* am=&f.amb[i*3];float T=(1-th)*(1-tm);am[0]*=T;am[1]*=T;am[2]*=T;}
       Vec3 c{o[0],o[1],o[2]};
-      c=mixv(c,horizon,th);
+      c=mixv(c,{horizon.x*L.hazeTint.x,horizon.y*L.hazeTint.y,horizon.z*L.hazeTint.z},th);
       c=mixv(c,mist,tm);
       o[0]=c.x;o[1]=c.y;o[2]=c.z;
     }

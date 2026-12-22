@@ -282,6 +282,24 @@ export function buildShops() {
   const frame = paint(0x55504a, { rough: 0.6, metal: 0.3, name: 'awningFrame' })
   const postM = paint(0x3a2a20, { rough: 0.85, metal: 0, name: 'arcadePost', weather: { grime: 0.4, rust: 0.2 } })
   const lanternGeo = new THREE.SphereGeometry(0.15, 12, 8).scale(1, 1.4, 1)
+  // pools of warm light on the paving (added on top; off by day: the renderer zeroes
+  // 'lightPool' in a midday sky)
+  const poolTex = canvasTexture(64, 64, (c, w, h) => {
+    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32)
+    g.addColorStop(0, 'rgba(255,190,120,1)'); g.addColorStop(0.5, 'rgba(160,100,50,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = g; c.fillRect(0, 0, w, h)
+  })
+  const poolMats = new Map()
+  const pool = (x, y, z, sx, sz, k) => {
+    const key = Math.round(k * 20)
+    if (!poolMats.has(key)) {
+      const m = new THREE.MeshBasicMaterial({ map: poolTex, color: new THREE.Color(k, k, k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, name: 'lightPool' })
+      m.userData.marking = true; poolMats.set(key, m)
+    }
+    const g = new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2)
+    g.translate(x, y + 0.07, z)
+    group.add(new THREE.Mesh(g, poolMats.get(key)))
+  }
   for (const side of [-1, 1]) {
     let z = STREET.z1
     while (z > STREET.z0) {
@@ -427,6 +445,8 @@ export function buildShops() {
         ? [[sx, y0, z1 - 0.3], [sx, y0, z0 + 0.3], [sx, y0 + 2.7, z0 + 0.3], [sx, y0 + 2.7, z1 - 0.3]]
         : [[sx, y0, z0 + 0.3], [sx, y0, z1 - 0.3], [sx, y0 + 2.7, z1 - 0.3], [sx, y0 + 2.7, z0 + 0.3]]
       group.add(new THREE.Mesh(quad(...sp, [0, 0, fw, 0, fw, 1, 0, 1]), frontMats[fi2]))
+      // at dusk the lit shop spills a warm pool of light onto the pavement in front of it
+      if (fi2 < 4) pool(xf - side * 0.9, y0, zc, 2.6, z1 - z0 - 0.4, 0.9)
       for (const pz of [z0 + 0.15, z1 - 0.15]) {
         const pil = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.6, 0.2), cached('pil', () => paint(0x5a524a, { rough: 0.7, name: 'pilaster', weather: { grime: 0.5 } })))
         pil.position.set(xf + side * 0.4, y0 + 1.8, pz); group.add(pil)
@@ -504,6 +524,7 @@ export function buildShops() {
         if (rnd() < 0.45) for (let lz = z0 + 0.8 + rnd() * 2; lz < z1 - 0.5; lz += 3.5 + rnd() * 3.5) {
           const lx = xo - side * 0.25, ly = yo - 0.62
           const l = new THREE.Mesh(red ? lanternGeo : globeGeo, red ? lantern : globe); l.position.set(lx, ly, lz); group.add(l)
+          pool(lx - side * 0.6, y0, lz, 3.4, 3.4, red ? 0.5 : 0.7)
           for (const dy of red ? [0.21, -0.21] : [0.2]) {
             const c = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 10), lanternCap)
             c.position.set(lx, ly + dy, lz); group.add(c)

@@ -145,7 +145,7 @@ void beginScene(Scene& s,int nMovers) {
   if(s.sky.hasSun){s.light.sunDir=s.sky.sunDir;s.light.sunRadiance=s.sky.sunRadiance;}
   if(s.light.sunDir.y>.3f){   // midday: the shade is lit by a blue sky already, no extra grade
     s.light.day=true;s.light.giStrength=.22f;s.light.giDesat=.8f;s.light.giTint={1.06f,.98f,.86f};   // deep shade under the arcades (photo)
-    s.light.distantTint={.85f,.85f,.9f};s.light.distantSun=1.f;s.light.hazeDensity=.000016f;   // winter air: Fuji's lower slopes blue-violet (photo)
+    s.light.distantTint={.85f,.85f,.9f};s.light.distantSun=1.f;s.light.glowHi=0;s.light.hazeTint={1.f,1.f,1.f};s.light.hazeDensity=.000016f;   // winter air: Fuji's lower slopes blue-violet (photo)
   }
   s.movers.assign(std::max(0,nMovers),Mover());
 }
@@ -177,6 +177,7 @@ int addMaterial(Scene& s,const float f[10],const int maps[3],uint32_t flags,cons
     float k=n=="lampGlow"||n=="globeLantern"||n=="chochin"||n=="facade"||n=="banner"?0.f
       :n=="shopfront"?.12f:n=="vendingFace"||n=="litSign"?.4f:1.f;
     m.emissive=m.emissive*k;
+    if(n=="lightPool")m.color=Vec3(0,0,0);
   }
   {
     // "weather":{"rust":0.25,...}
@@ -447,7 +448,8 @@ void addMesh(Scene& s,int material,int mover,uint32_t flags,size_t nv,size_t ni,
       float ndl=dot(nn,L.sunDir);
       if(dbl)ndl=std::fabs(ndl)*(ndl>0?1:.55f);
       ndl=std::max(0.f,ndl);
-      dir=L.sunRadiance*diffuse*(ndl/3.14159265f)*(distant?L.distantSun:1.f);
+      float glow=distant&&L.glowHi>L.glowLo?smoothstep(L.glowLo,L.glowHi,p.y):1.f;
+      dir=L.sunRadiance*diffuse*(ndl/3.14159265f)*(distant?L.distantSun*glow:1.f);
     }
     v.amb[0]=fix(amb.x);v.amb[1]=fix(amb.y);v.amb[2]=fix(amb.z);
     v.dir[0]=fix(dir.x);v.dir[1]=fix(dir.y);v.dir[2]=fix(dir.z);

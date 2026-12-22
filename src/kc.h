@@ -145,9 +145,11 @@ struct Light {
   float giStrength=.36f;
   Vec3 giTint{.8f,.95f,1.25f};   // shade under a clear dusk sky reads blue (photo)
   float hazeDensity=.000015f,mistDensity=.000002f,mistHeight=40,seaLevel=0;
-  Vec3 distantTint{.88f,.95f,1.16f};   // far slopes in shade: grey-blue at dusk (photo)
+  Vec3 distantTint{.62f,.72f,1.3f};
+  Vec3 hazeTint{.72f,.8f,1.12f};   // dusk: the air in front of Fuji's shaded foot reads blue-violet, not the peach of the horizon   // far slopes in shade: grey-blue at dusk (photo)
   float giDesat=0;   // 0..1: pull the shade light toward grey (midday: the bounce off sunlit ground the probes miss)
-  float distantSun=2.4f;   // low sun on the far snow (photo)
+  float distantSun=3.4f;
+  float glowLo=1300,glowHi=2300;   // dusk: the low sun leaves Fuji's foot in the shadow of the hills and the earth, only the upper cone glows (m above the street)   // low sun on the far snow (photo)
   bool day=false;   // a sky with a high sun (sky_day.bin): lamps off, neutral shade
 };
 
@@ -193,11 +195,11 @@ struct Camera {
 };
 
 struct Post {
-  float distortion=.04f,aberration=.0003f,grain=.04f,vignette=.3f;
+  float distortion=.04f,aberration=.0003f,grain=.04f,vignette=.4f;
   float bloom=.22f,shafts=1;
   float sharpen=.3f;   // contrast-adaptive sharpening (0 = off)
   bool autoExposure=true;
-  float bias=-.6f;    // a dusk street in shade: well under the auto exposure's middle grey, so the lamps and windows carry it
+  float bias=-.75f;   // a dusk street in shade: well under the auto exposure's middle grey, so the lamps and windows carry it
   float saturation=1.3f,contrast=.35f;   // final grade after AgX
   float wbR=.88f,wbG=.97f,wbB=1.15f;      // white balance: the cool shade of a winter dusk (photo)
 };
