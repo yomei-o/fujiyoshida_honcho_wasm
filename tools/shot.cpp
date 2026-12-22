@@ -53,6 +53,7 @@ int main(int argc,char** argv) {
   if(getenv("KC_AO"))f.aoStrength=(float)atof(getenv("KC_AO"));
   if(getenv("KC_AOR"))f.aoRadius=(float)atof(getenv("KC_AOR"));
   kc::Post post;
+  if(scene.light.day)kc::dayPost(post);
   if(getenv("KC_NOPOST")){post.grain=0;post.distortion=0;}
   if(getenv("KC_SHARPEN"))post.sharpen=(float)atof(getenv("KC_SHARPEN"));
   if(getenv("KC_BIAS"))post.bias=(float)atof(getenv("KC_BIAS"));

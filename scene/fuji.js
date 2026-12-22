@@ -17,7 +17,8 @@ export const CONE = { x0: -7000, x1: 7000, z0: -20000, z1: -9000 }
 function material(file) {
   const t = new THREE.TextureLoader().load(file)
   t.colorSpace = THREE.SRGBColorSpace
-  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, color: 0xffffff })
+  // fully rough: at 16 km no sun glare off the slopes (the GGX term lit the whole backlit cone)
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 1, color: 0xffffff })
   m.name = 'fuji'
   return m
 }

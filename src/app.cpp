@@ -93,7 +93,9 @@ API void kc_begin(int nMovers) {
 }
 API int kc_sky(const uint8_t* data,int size) {
   if(!app)app=new App();
-  return loadSky(data,size,app->scene.sky);
+  int ok=loadSky(data,size,app->scene.sky);
+  if(ok&&app->scene.sky.hasSun&&app->scene.sky.sunDir.y>.3f)dayPost(app->post);
+  return ok;
 }
 API int kc_probes(const uint8_t* data,int size) {
   if(!app)app=new App();

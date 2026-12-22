@@ -143,6 +143,9 @@ void beginScene(Scene& s,int nMovers) {
   s.sky=std::move(sky);s.probes=std::move(pr);s.light=li;s.keepRaw=keep;s.lodSplit=lod;
   if(s.light.sunRadiance.x==0)setupLight(s.light);
   if(s.sky.hasSun){s.light.sunDir=s.sky.sunDir;s.light.sunRadiance=s.sky.sunRadiance;}
+  if(s.light.sunDir.y>.3f){   // midday: the shade is lit by a blue sky already, no extra grade
+    s.light.day=true;s.light.giTint={1.f,.9f,.72f};s.light.distantTint={.85f,.85f,.9f};s.light.distantSun=1.f;s.light.hazeDensity=.000006f;   // clear winter air (photo)
+  }
   s.movers.assign(std::max(0,nMovers),Mover());
 }
 
@@ -166,6 +169,14 @@ int addMaterial(Scene& s,const float f[10],const int maps[3],uint32_t flags,cons
   m.flags=flags;
   m.info=info;
   m.name=jsonString(info,"name");
+  if(s.light.day){
+    // by day the lamps, lanterns and lit windows are off; shop interiors and drinks machines
+    // still glow a little behind their glass; signals stay on
+    const std::string& n=m.name;
+    float k=n=="lampGlow"||n=="globeLantern"||n=="chochin"||n=="facade"||n=="banner"?.06f
+      :n=="shopfront"||n=="vendingFace"||n=="litSign"?.45f:1.f;
+    m.emissive=m.emissive*k;
+  }
   {
     // "weather":{"rust":0.25,...}
     size_t w=info.find("\"weather\":{");
@@ -428,13 +439,13 @@ void addMesh(Scene& s,int material,int mover,uint32_t flags,size_t nv,size_t ni,
       Vec3 rad=irr(nn);
       if(dbl)rad=(rad+irr(nn*-1))*.5f;   // leaves and cloth: light from both faces
       rad=rad*L.giStrength;if(!distant)rad={rad.x*L.giTint.x,rad.y*L.giTint.y,rad.z*L.giTint.z};
-      else rad={rad.x*.88f,rad.y*.95f,rad.z*1.16f};   // far slopes in shade: grey-blue (photo), the sun side warm
+      else rad={rad.x*L.distantTint.x,rad.y*L.distantTint.y,rad.z*L.distantTint.z};   // far slopes in shade (Light::distantTint)
       float gloss=1-mat.rough*.75f;
       amb=diffuse*rad+f0*rad*gloss;
       float ndl=dot(nn,L.sunDir);
       if(dbl)ndl=std::fabs(ndl)*(ndl>0?1:.55f);
       ndl=std::max(0.f,ndl);
-      dir=L.sunRadiance*diffuse*(ndl/3.14159265f)*(distant?2.4f:1.f);   // low sun on the far snow (photo)
+      dir=L.sunRadiance*diffuse*(ndl/3.14159265f)*(distant?L.distantSun:1.f);
     }
     v.amb[0]=fix(amb.x);v.amb[1]=fix(amb.y);v.amb[2]=fix(amb.z);
     v.dir[0]=fix(dir.x);v.dir[1]=fix(dir.y);v.dir[2]=fix(dir.z);
@@ -501,4 +512,7 @@ void finishScene(Scene& s) {
   fprintf(stderr,"shadow %.0f ms\n",std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count());
 }
 
+void dayPost(Post& p){p.shafts=.15f;p.bloom=.12f;p.bias=-.1f;p.wbR=1.07f;p.wbG=1.f;p.wbB=.84f;p.saturation=1.05f;}
+
 } // namespace kc
+

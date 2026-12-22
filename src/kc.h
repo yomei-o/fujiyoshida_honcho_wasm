@@ -144,7 +144,10 @@ struct Light {
   Vec3 sunDir,sunRadiance;     // SUN_DIR, SUN_COLOR * SUN_INTENSITY
   float giStrength=.36f;
   Vec3 giTint{.8f,.95f,1.25f};   // shade under a clear dusk sky reads blue (photo)
-  float hazeDensity=.000003f,mistDensity=.000002f,mistHeight=40,seaLevel=0;
+  float hazeDensity=.000015f,mistDensity=.000002f,mistHeight=40,seaLevel=0;
+  Vec3 distantTint{.88f,.95f,1.16f};   // far slopes in shade: grey-blue at dusk (photo)
+  float distantSun=2.4f;   // low sun on the far snow (photo)
+  bool day=false;   // a sky with a high sun (sky_day.bin): lamps off, neutral shade
 };
 
 // Triangles for the GI bake (Scene::keepRaw).
@@ -197,6 +200,9 @@ struct Post {
   float saturation=1.3f,contrast=.35f;   // final grade after AgX
   float wbR=.88f,wbG=.97f,wbB=1.15f;      // white balance: the cool shade of a winter dusk (photo)
 };
+
+// Midday (a sky whose sun is high): neutral white balance and shade, a brighter exposure.
+void dayPost(Post& p);
 
 struct Frame {
   int w=0,h=0;
