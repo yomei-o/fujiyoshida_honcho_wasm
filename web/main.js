@@ -111,6 +111,31 @@ function run(M, animate, movers, anim) {
   let scale = Number(params.get('scale') ?? 0) || 0.5
   let lastScale = 0
   const adaptive = !params.get('scale')
+  // Two modes. Speed (default): the resolution steps down to keep a frame
+  // near 30 ms. Resolution (?quality=1, G or the button): draw every device
+  // pixel (up to 2x on high-DPI screens) and let the frame rate fall instead.
+  const saved = (() => { try { return localStorage.getItem('fh_quality') } catch { return null } })()
+  let quality = params.has('quality') ? params.get('quality') === '1' : saved === '1'
+  const fullRes = () => Math.min(2, window.devicePixelRatio || 1)
+  let lastInput = -1e9, moveScale = 0.5
+  if (quality) scale = fullRes()
+  function setQuality(on) {
+    quality = on
+    scale = on ? fullRes() : moveScale
+    lastScale = performance.now()
+    try { localStorage.setItem('fh_quality', on ? '1' : '0') } catch {}
+    $('quality').textContent = on ? '速度優先にする (G)' : '画質優先にする (G)'
+    document.body.classList.toggle('quality', on)
+  }
+  setQuality(quality)
+  $('quality').addEventListener('click', e => { e.stopPropagation(); setQuality(!quality) })
+  // In resolution mode, walking or looking around drops to the speed
+  // resolution for smoothness; standing still goes back to every pixel.
+  const held = new Set()
+  addEventListener('keydown', e => { if (e.code in KEYS) held.add(e.code) })
+  addEventListener('keyup', e => held.delete(e.code))
+  addEventListener('mousemove', () => { if (document.pointerLockElement === view) lastInput = performance.now() })
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') lastInput = performance.now() })
   let showInfo = params.get('perf') === '1'
   info.hidden = !showInfo
 
@@ -127,6 +152,7 @@ function run(M, animate, movers, anim) {
     else if (e.code === 'KeyF') toggleFull()
     else if (e.code === 'KeyP') { showInfo = !showInfo; info.hidden = !showInfo }
     else if (e.code === 'KeyT' && !$('tod').hidden) switchTimeOfDay()
+    else if (e.code === 'KeyG') setQuality(!quality)
     else if (e.code === 'Escape') document.body.classList.add('help')
   })
   addEventListener('keyup', e => { if (e.code in KEYS) M._kc_key(KEYS[e.code], 0) })
@@ -190,6 +216,8 @@ function run(M, animate, movers, anim) {
     const dt = Math.min(0.1, (now - prev) / 1000)
     prev = now
     t += dt
+    if (held.size) lastInput = now
+    if (quality) scale = now - lastInput < 400 ? moveScale : fullRes()
     const cw = Math.max(1, Math.round(stage.clientWidth * scale)), ch = Math.max(1, Math.round(stage.clientHeight * scale))
     if (view.width !== cw || view.height !== ch) { view.width = cw; view.height = ch }
     const t0 = performance.now()
@@ -200,10 +228,11 @@ function run(M, animate, movers, anim) {
     ctx.putImageData(img, 0, 0)
     const ms = performance.now() - t0
     avg = avg * 0.9 + ms * 0.1
-    if (adaptive && now - lastScale > 1500) {
+    if (adaptive && !quality && now - lastScale > 1500) {
       const i = STEPS.indexOf(scale)
       if (avg > 45 && i > 0) { scale = STEPS[i - 1]; lastScale = now }
       else if (avg < 22 && i < STEPS.length - 1) { scale = STEPS[i + 1]; lastScale = now }
+      moveScale = scale
     }
     if (showInfo) {
       const p = M._kc_info() >> 2, f = heapF32()
@@ -213,7 +242,7 @@ function run(M, animate, movers, anim) {
     if (now - engineAt > 500) {
       engineAt = now
       engine.innerHTML = `描画: <b>WebGL・WebGPU なし</b> — CPU（C++→WASM, ${KC_THREADS} スレッド）で描いて Canvas 2D に転送 · ` +
-        `${cw}×${ch} ${avg.toFixed(0)} ms · このブラウザの WebGL ${glAvail ? 'あり' : 'なし'} / WebGPU ${gpuAvail ? 'あり' : 'なし'}（どちらも未使用）`
+        `${quality ? "画質優先" : "速度優先"} ${cw}×${ch} ${avg.toFixed(0)} ms · このブラウザの WebGL ${glAvail ? 'あり' : 'なし'} / WebGPU ${gpuAvail ? 'あり' : 'なし'}（どちらも未使用）`
     }
     window.__frames = (window.__frames ?? 0) + 1
     if (fpsCap) setTimeout(() => frame(performance.now()), 1000 / fpsCap)

@@ -7,6 +7,11 @@ CPU (C++ → WebAssembly) into a Canvas 2D — no WebGL, no WebGPU. Same engine 
 
 Live: https://yomei-o.github.io/fujiyoshida_honcho_wasm/  (work in progress)
 
+Keys: T (or `?tod=day`) switches dusk / midday; G (or the button, `?quality=1`) switches speed priority
+(the resolution steps down to keep a frame near 30 ms) and resolution priority (every device pixel, up
+to 2x, while standing still; the speed resolution only while walking or looking around). The choice is
+kept in localStorage.
+
 Scene modules: `scene/street.js`, `scene/shops.js` (generic trade names, not real shops),
 `scene/lamps.js`, `scene/fuji.js`. Starts with a narrow (telephoto) view like the photo.
 

@@ -25,7 +25,7 @@ const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePat
   args: ['--disable-gpu', '--disable-webgl', '--disable-3d-apis', '--disable-webgpu'] })
 const kill = setTimeout(() => { console.log('timeout'); browser.close(); server.close(); process.exit(2) }, 600000)
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: +(process.env.DSF ?? 1) })
   page.on('console', m => { if (!/No available adapters/.test(m.text())) console.log('[page]', m.type(), m.text()) })
   page.on('pageerror', e => console.log('[pageerror]', e.message))
   const gl = await page.evaluate(() => ({ webgl: !!document.createElement('canvas').getContext('webgl'),
