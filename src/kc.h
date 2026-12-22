@@ -143,7 +143,7 @@ struct Shadow {
 struct Light {
   Vec3 sunDir,sunRadiance;     // SUN_DIR, SUN_COLOR * SUN_INTENSITY
   float giStrength=.36f;
-  Vec3 giTint{.8f,.95f,1.25f};   // shade under a clear dusk sky reads blue (photo)
+  Vec3 giTint{.92f,.95f,1.06f};   // shade under a dusk sky: a little cool, the road warm-grey not blue
   float hazeDensity=.000015f,mistDensity=.000002f,mistHeight=40,seaLevel=0;
   Vec3 distantTint{.62f,.72f,1.3f};
   Vec3 hazeTint{.72f,.8f,1.12f};   // dusk: the air in front of Fuji's shaded foot reads blue-violet, not the peach of the horizon   // far slopes in shade: grey-blue at dusk (photo)
@@ -201,7 +201,7 @@ struct Post {
   bool autoExposure=true;
   float bias=-.75f;   // a dusk street in shade: well under the auto exposure's middle grey, so the lamps and windows carry it
   float saturation=1.3f,contrast=.35f;   // final grade after AgX
-  float wbR=.88f,wbG=.97f,wbB=1.15f;      // white balance: the cool shade of a winter dusk (photo)
+  float wbR=.94f,wbG=.98f,wbB=1.06f;      // white balance: the cool shade of a winter dusk (photo)
 };
 
 // Midday (a sky whose sun is high): neutral white balance and shade, a brighter exposure.

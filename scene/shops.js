@@ -4,7 +4,7 @@
 // Shop names are generic trade names, not those of real shops.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { M, paint, canvasTexture, uvMetres } from './materials.js'
+import { M, paint, surface, canvasTexture, uvMetres } from './materials.js'
 import { FRONT_X, ROAD_HALF, STREET, streetY, CROSS } from './world.js'
 
 let seed = 7
@@ -200,6 +200,15 @@ function shopfrontTextures() {
   return out
 }
 const TRADES = ['時計 眼鏡', '薬局', '呉服', '洋品店', '菓子舗', '酒店', '食堂', '写真館', '金物店', 'はきもの', '茶舗', '文具', '化粧品', '寝具']
+// Walls: rendered concrete/mortar with its pores, patches and stains (a Poly Haven scan) tinted
+// to the building's colour, not a flat paint; rain streaks and grime on top
+function wallMat(c) {
+  const m = surface('concrete_wall_008', { tile: 3, weather: { streaks: 0.6, grime: 0.45 }, name: 'wall' })
+  // (the scan is a khaki concrete: take its tint back out so the wall colour reads true)
+  const k = new THREE.Color(c).lerp(new THREE.Color(0xc8c8c8), 0.25)
+  m.color.setRGB(k.r * 1.2, k.g * 1.18, k.b * 1.52)
+  return m
+}
 const memo = new Map()
 const cached = (key, make) => { if (!memo.has(key)) memo.set(key, make()); return memo.get(key) }
 function signTexture(text, bg, fg) {
@@ -365,7 +374,7 @@ export function buildShops() {
         group.add(new THREE.Mesh(fg, cached('lotAsphalt', () => M.asphalt())))
       }
       const wallC = pick(wallColors)
-      const wall = cached('w' + wallC, () => paint(wallC, { rough: 0.85, name: 'wall', weather: { streaks: 0.5, grime: 0.4 } }))
+      const wall = cached('w' + wallC, () => wallMat(wallC))
       // body
       // the body sits 0.35 m back from the building line: the shopfront and the facade panel
       // are in front of it
@@ -616,7 +625,7 @@ export function buildShops() {
       const zf = c.z + zs * (c.w / 2 + 1.8), zb = zf + zs * D
       const y0 = streetY(c.z) + 0.15
       const wallC = pick(wallColors)
-      const wall = cached('w' + wallC, () => paint(wallC, { rough: 0.85, name: 'wall', weather: { streaks: 0.5, grime: 0.4 } }))
+      const wall = cached('w' + wallC, () => wallMat(wallC))
       const g = new THREE.BoxGeometry(w, H + 1, D)
       g.translate(s * (x + w / 2), y0 + (H - 1) / 2, (zf + zb) / 2)
       uvMetres(g)

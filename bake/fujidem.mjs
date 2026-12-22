@@ -110,8 +110,11 @@ function colour(x, z, texel) {
   const n = vn(x / 180, z / 180, 3) * 0.6 + vn(x / 50, z / 50, 5) * 0.3 + vn(x / 17, z / 17, 17) * 0.1
   // solid cover above ~3,250 m with a ragged edge; streaks reach ~2,400 m, the best-filled
   // gullies a little lower
-  const reach = 380 + 320 * vn(x / 700, z / 700, 19)
-  const line = 3080 + (n - 0.5) * 220 - Math.pow(gully, 1.8) * reach
+  // how far each streak runs depends on its bearing round the summit (wind-loaded gullies run
+  // far, others stop short): noise in the angle, two scales, so neighbours differ
+  const ang = Math.atan2(x - sx, z - sz)
+  const reach = 120 + 520 * Math.pow(vn(ang * 9 + 3, 0.5, 29), 1.6) + 220 * vn(ang * 31, 1.5, 31) * hold
+  const line = 3200 + (n - 0.5) * 240 - Math.pow(gully, 1.8) * reach
   let snow = clamp01((abs - line) / 130)   // soft edges
   // partial cover low down: thin snow with the dark ground showing through
   const thin = clamp01((3150 - abs) / 600)
