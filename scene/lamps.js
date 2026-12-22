@@ -114,6 +114,17 @@ function utilityPole(group, x, z, m, H = 11.5) {
     const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 1.8, 12, 1, true), m.guard)
     guard.position.set(x, y0 + 0.9, z); group.add(guard)
   }
+  // a pole advert (電柱広告) facing along the street both ways: a clinic, a school, a shop
+  // with its distance, white or yellow enamel (generic names only)
+  if (rnd() < 0.55) {
+    const mat = m.poleAds[Math.floor(rnd() * m.poleAds.length)], hy = 2.3 + rnd() * 0.6
+    for (const dz of [1, -1]) {
+      const ad = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 1.45), mat)
+      ad.position.set(x, y0 + hy, z + dz * 0.2); ad.rotation.y = dz > 0 ? 0 : Math.PI; group.add(ad)
+    }
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 12), m.steel)
+    band.position.set(x, y0 + hy + 0.6, z); group.add(band)
+  }
   // telecom cables lower down
   for (const hy of [H - 3.8, H - 4.3, H - 5]) tops.push([x + 0.15 * Math.sign(-x), y0 + hy, z])
   // pole step bolts
@@ -122,6 +133,19 @@ function utilityPole(group, x, z, m, H = 11.5) {
     s.rotation.z = Math.PI / 2; s.rotation.y = (hy * 7) % 3; s.position.set(x, y0 + hy, z); group.add(s)
   }
   return tops
+}
+function poleAdTexture(bg, fg, name, sub) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 280
+  const x = c.getContext('2d')
+  x.fillStyle = bg; x.fillRect(0, 0, 64, 280)
+  x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'
+  x.font = 'bold 34px "Hiragino Sans", sans-serif'
+  const ch = [...name]; ch.forEach((k, i) => x.fillText(k, 32, 26 + i * 38))
+  x.font = 'bold 15px sans-serif'; x.fillText(sub, 32, 262)
+  for (let i = 0; i < 120; i++) { x.fillStyle = `rgba(90,70,40,${Math.random() * 0.12})`; x.fillRect(Math.random() * 64, Math.random() * 280, 2, 3) }
+  x.fillStyle = 'rgba(80,60,30,.18)'; x.fillRect(0, 270, 64, 10)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+  return t
 }
 function guardTexture() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 128
@@ -222,7 +246,10 @@ export function buildLamps() {
     banner: new THREE.MeshStandardMaterial({ map: bannerTexture(), emissive: 0xffffff, emissiveMap: bannerTexture(), emissiveIntensity: 0.9, roughness: 0.8, name: 'banner' }),
     signBox: paint(0x3a332c, { rough: 0.5, metal: 0.3, name: 'signBox' }),
     flowers: new THREE.MeshStandardMaterial({ color: 0xd88fb8, roughness: 0.9, name: 'poleFlowers' }),
-    concrete: paint(0xa3a6a6, { rough: 0.8, name: 'polConcrete', weather: { grime: 0.4, streaks: 0.3 } }), steel: M.galvanised(),
+    concrete: paint(0x8e908e, { rough: 0.85, name: 'polConcrete', weather: { grime: 0.5, streaks: 0.4 } }), steel: M.galvanised(),
+    poleAds: [['#f6f2e6', '#1a3a7a', '内科医院', 'この先100m'], ['#f3d23a', '#1a1a1a', '学習塾', '200m先'], ['#f6f2e6', '#a01a1a', '歯科', '左折50m'],
+      ['#f6f2e6', '#1a5a2a', '不動産', '駅前通り'], ['#2a4a8a', '#ffffff', '整骨院', 'すぐそこ'], ['#f3d23a', '#a01a1a', '葬祭', '300m先']]
+      .map(([bg, fg, n, sub]) => new THREE.MeshStandardMaterial({ map: poleAdTexture(bg, fg, n, sub), roughness: 0.4, name: 'poleAd' })),
     insulator: paint(0x8a8f8c, { rough: 0.3, name: 'insulator' }),
     cable: M.cable(),
     guard: new THREE.MeshStandardMaterial({ map: guardTexture(), roughness: 0.6, side: THREE.DoubleSide, name: 'poleGuard' }),
