@@ -29,6 +29,24 @@ const elev = (lat, lon) => {
   const d = (i, j) => dem[(y0 + j) * N + x0 + i]
   return (d(0, 0) * (1 - ax) + d(1, 0) * ax) * (1 - ay) + (d(0, 1) * (1 - ax) + d(1, 1) * ax) * ay
 }
+// 5 m data over the upper mountain where GSI has it (DEM5A, zoom 15, tiles in <tiles dir>/../dem5
+// as 15_x_y.txt), so the gullies and the crater rim are the real ones; DEM10B elsewhere
+const Z5 = 15, X5 = 29004, Y5 = 12932, NX5 = 14, NY5 = 12, W5 = NX5 * 256, H5 = NY5 * 256
+const dem5 = new Float32Array(W5 * H5).fill(NaN)
+for (let ty = 0; ty < NY5; ty++) for (let tx = 0; tx < NX5; tx++) {
+  let rows
+  try { rows = readFileSync(resolve(dir, '../dem5', `${Z5}_${X5 + tx}_${Y5 + ty}.txt`), 'utf8').trim().split('\n') } catch { continue }
+  rows.forEach((row, j) => row.split(',').forEach((v, i) => { if (v !== 'e') dem5[(ty * 256 + j) * W5 + tx * 256 + i] = +v }))
+}
+const elev5 = (lat, lon) => {
+  const n = 2 ** Z5 * 256, s = Math.sin(lat * Math.PI / 180)
+  let x = (lon + 180) / 360 * n - X5 * 256 - 0.5, y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n - Y5 * 256 - 0.5
+  const x0 = Math.floor(x), y0 = Math.floor(y)
+  if (x0 < 0 || y0 < 0 || x0 >= W5 - 1 || y0 >= H5 - 1) return NaN
+  const ax = x - x0, ay = y - y0, d = (i, j) => dem5[(y0 + j) * W5 + x0 + i]
+  return (d(0, 0) * (1 - ax) + d(1, 0) * ax) * (1 - ay) + (d(0, 1) * (1 - ax) + d(1, 1) * ax) * ay
+}
+const elevBest = (lat, lon) => { const v = elev5(lat, lon); return Number.isNaN(v) ? elev(lat, lon) : v }
 // 本町通り (下吉田) and the summit (剣ヶ峰)
 const O = { lat: 35.4897, lon: 138.8053 }, S = { lat: 35.3606, lon: 138.7274 }
 const mE = Math.cos(O.lat * Math.PI / 180) * 111320, mN = 110950
@@ -40,7 +58,7 @@ let de = se / sd, dn = sn / sd
 const re = dn, rn = -de
 const e0 = elev(O.lat, O.lon)
 const toLL = (x, z) => { const e = x * re - z * de, n = x * rn - z * dn; return [O.lat + n / mN, O.lon + e / mE] }
-const hAt = (x, z) => { const [la, lo] = toLL(x, z); return elev(la, lo) - e0 }
+const hAt = (x, z) => { const [la, lo] = toLL(x, z); return elevBest(la, lo) - e0 }
 const sx = se * re + sn * rn, sz = -(se * de + sn * dn)
 console.log('street', e0.toFixed(0), 'm; summit', sd.toFixed(0), 'm away at x', sx.toFixed(0), 'z', sz.toFixed(0), 'h', hAt(sx, sz).toFixed(0))
 // mesh grid
@@ -116,8 +134,11 @@ function trail(x, z, abs, texel) {
 function colour(x, z, texel) {
   const h = hAt(x, z), abs = h + e0
   const d = Math.max(4, texel * 1.2)
-  const [fine, ny] = shade(x, z, d), [coarse] = shade(x, z, 50)
-  const detail = Math.min(1.45, Math.max(0.6, fine / Math.max(0.05, coarse)))
+  const [, ny] = shade(x, z, d)
+  // fine relief that the mesh cannot carry, without a sun direction (the sun differs by day and
+  // at dusk): ridges and rims a little lighter, gullies and hollows darker
+  const rel = curv(x, z, d) - curv(x, z, 50)
+  const detail = Math.min(1.3, Math.max(0.7, 1 - rel * 4))
   // winter snow (photo): solid over the top cone, then in long radial streaks down the gullies
   // (where it drifts and lies deeper) while the ribs between show dark rock and scrub; thin on
   // the steepest faces. Gullies at two scales: the big barrancas and the small runnels.
@@ -145,6 +166,10 @@ function colour(x, z, texel) {
   const thin = clamp01((3150 - abs) / 600)
   snow *= 1 - thin * 0.45 * vn(x / 25, z / 25, 23)
   if (ny < 0.8) snow *= Math.max(0.35, (ny - 0.55) / 0.25)
+  // wind-scoured ribs (photo): even near the top the sharpest ridges and the crater rim show
+  // dark rock and cinder through the snow
+  const rib = clamp01(-(curv(x, z, 20) - curv(x, z, 80)) * 60 - 0.25)
+  snow *= 1 - rib * 0.7
   const tree = clamp01((2350 - abs) / 300)
   // bare volcanic rock and cinder: dark red-brown and violet-grey (photo), forest below
   const cinder = vn(x / 300, z / 300, 9)
