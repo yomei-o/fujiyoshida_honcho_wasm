@@ -46,7 +46,14 @@ function pavingMaterial() {
   return m
 }
 function markingMaterial(draw, w, h) {
-  const t = canvasTexture(w, h, draw)
+  // worn paint (photo): rubbed thin where the tyres run, chipped, a little dirty
+  const t = canvasTexture(w, h, (c, W, H) => {
+    draw(c, W, H)
+    c.globalCompositeOperation = 'destination-out'
+    for (let i = 0; i < W * H / 40; i++) { c.fillStyle = `rgba(0,0,0,${Math.random() * 0.6})`; c.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 3, 1 + Math.random() * 3) }
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, 0, W, H)
+    c.globalCompositeOperation = 'source-over'
+  })
   const m = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.7, depthWrite: false })
   m.userData.marking = true
   m.name = 'marking'

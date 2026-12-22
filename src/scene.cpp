@@ -147,7 +147,7 @@ void beginScene(Scene& s,int nMovers) {
     s.light.day=true;s.light.giStrength=.22f;s.light.giDesat=.8f;s.light.giTint={1.06f,.98f,.86f};   // deep shade under the arcades (photo)
     s.light.glowHi=0;   // no dusk glow band: the whole mountain in sun
     s.light.distantSunDir=normalize(Vec3(-.72f,.48f,-.5f));   // its east faces lit, the west faces in blue shade (photo)
-    s.light.distantTint={.4f,.42f,.48f};s.light.distantDesat=.75f;s.light.distantSun=.36f;   // lit faces bright, lee faces blue (photo)   // Fuji a little darker than the sky behind it (photo)
+    s.light.distantTint={.4f,.42f,.48f};s.light.distantDesat=.75f;s.light.distantSun=.45f;   // lit faces bright, lee faces blue (photo)   // Fuji a little darker than the sky behind it (photo)
     s.light.hazeTint={.78f,.86f,1.05f};s.light.hazeDensity=.0000015f;   // winter air: Fuji's lower slopes blue-grey (photo)
   }
   s.movers.assign(std::max(0,nMovers),Mover());
@@ -178,7 +178,7 @@ int addMaterial(Scene& s,const float f[10],const int maps[3],uint32_t flags,cons
     // by day the lamps, lanterns and lit windows are off; shop interiors and drinks machines
     // still glow a little behind their glass; signals stay on
     const std::string& n=m.name;
-    float k=n=="lampGlow"||n=="globeLantern"||n=="chochin"||n=="facade"||n=="banner"?0.f
+    float k=n=="lampGlow"||n=="globeLantern"||n=="chochin"||n=="facade"||n=="banner"||n=="andon"?0.f
       :n=="shopfront"?.12f:n=="vendingFace"||n=="litSign"?.4f:1.f;
     m.emissive=m.emissive*k;
     if(n=="lightPool")m.color=Vec3(0,0,0);

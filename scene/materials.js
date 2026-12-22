@@ -82,7 +82,7 @@ export const M = {
   rock: () => surface('rock_wall_02', { tile: 3, weather: { moss: 0.3 }, name: 'rock' }),
   // the photo's road reads a light, neutral grey: brighten the dark scan (colour above 1, the
   // exporter takes linear floats); the dusk sky gives it its blue
-  asphalt: () => { const m = surface('asphalt_02', { tile: 3, weather: { wear: 0.6, grime: 0.3 }, name: 'asphalt' }); m.color.setRGB(1.7, 1.7, 1.72); return m },
+  asphalt: () => { const m = surface('asphalt_02', { tile: 3, roughness: 0.78, weather: { wear: 0.6, grime: 0.3 }, name: 'asphalt' }); m.color.setRGB(1.7, 1.7, 1.72); return m },   // roughness 0.78: a faint sheen of the sky at grazing angles
   ballast: () => surface('gravel_stones', { tile: 1.6, color: 0xb0a89e, normal: 1.4, weather: { grime: 0.3, rust: 0.15 }, name: 'ballast' }),
   // Painted metal (warning posts, gate arms, sign backs). Pass the colour.
   paintedMetal: (c, rough = 0.45) => paint(c, { rough, metal: 0.0, weather: { salt: 0.45, rust: 0.18, grime: 0.25 }, name: 'paintedMetal' }),

@@ -106,6 +106,33 @@ function crates(group, x, z, m) {
     c.position.set(x, y0 + 0.15 + k * 0.3, z); c.rotation.y = (rnd() - 0.5) * 0.3; group.add(c)
   }
 }
+// のぼり: a tall cloth banner on a pole at the kerb, generic words, sun-faded and a little limp
+function nobori(group, x, z, side, m) {
+  const y0 = streetY(z) + 0.15, H = 2.6
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, H, 5), m.noboriPole)
+  pole.position.set(x, y0 + H / 2, z); group.add(pole)
+  const g = new THREE.PlaneGeometry(0.45, 1.8, 1, 6), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getY(i) * 3 + z) * 0.03)
+  const cloth = new THREE.Mesh(g, pick(m.noboris))
+  cloth.position.set(x, y0 + H - 1.05, z - 0.24); cloth.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2
+  group.add(cloth)
+}
+// 行灯看板: a small standing light box at a shop door, lit at dusk
+function andon(group, x, z, side, m) {
+  const y0 = streetY(z) + 0.15
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.9, 0.32), pick(m.andons))
+  box.position.set(x, y0 + 0.62, z); group.add(box)
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.17, 0.36), m.coneBase)
+  foot.position.set(x, y0 + 0.085, z); group.add(foot)
+}
+function clothTexture(bg, fg, text) {
+  return canvasTexture(48, 192, (c, w, h) => {
+    c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(0, 0, w, 10)
+    c.fillStyle = fg; c.font = 'bold 30px "Hiragino Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    const ch = [...text]; ch.forEach((k, i) => c.fillText(k, w / 2, 30 + i * (h - 40) / ch.length))
+    const f = c.createLinearGradient(0, 0, 0, h); f.addColorStop(0, 'rgba(255,255,255,.25)'); f.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = f; c.fillRect(0, 0, w, h)
+  })
+}
 function boardTexture(bg, fg, lines) {
   return canvasTexture(64, 104, (c, w, h) => {
     c.fillStyle = '#3a3430'; c.fillRect(0, 0, w, h)
@@ -248,6 +275,13 @@ export function buildClutter() {
       c.fillRect(70, 46, 34, 6); c.beginPath(); c.moveTo(104, 38); c.lineTo(118, 49); c.lineTo(104, 60); c.fill()
     }, 128, 72) }),
     board1: vBoard('山田時計店', '#efece2', '#1f5a3a'), board2: vBoard('丸一書店', '#f2efe6', '#1a1a1a'), board3: vBoard('富士屋', '#e8d8a0', '#5a2a1a'),
+    noboriPole: paint(0xc8c8c4, { rough: 0.5, metal: 0.4, name: 'noboriPole' }),
+    noboris: [['#b8322a', '#ffffff', 'だんご'], ['#2a4a8a', '#ffffff', '営業中'], ['#2a6a3a', '#fff6e0', 'うどん'], ['#e8c020', '#a0201a', 'セール中']]
+      .map(([b, f, t]) => new THREE.MeshStandardMaterial({ map: clothTexture(b, f, t), roughness: 0.9, side: THREE.DoubleSide, name: 'nobori' })),
+    andons: [['#f4eee0', '#2a2a2a', '御食事'], ['#f4eee0', '#8a2a1a', '甘味'], ['#f4eee0', '#1a3a6a', '理容']].map(([b, f, t]) => {
+      const tx = clothTexture(b, f, t)
+      return new THREE.MeshStandardMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.9, roughness: 0.6, name: 'andon' })
+    }),
     boardEdge: paint(0x6a6a66, { rough: 0.6, metal: 0.3, name: 'boardEdge' }),
     hang1: hBoard('丸三屋', '#4a3428', '#efe6d2'), hang2: hBoard('茶舗', '#e8e2d2', '#2a3a2a'), hang3: hBoard('花', '#f0ece2', '#8a2a2a'),
   })
@@ -265,6 +299,8 @@ export function buildClutter() {
       else if (r < 0.62) potPlant(group, xs, z, m)
       else if (r < 0.7) crates(group, xs, z, m)
       else if (r < 0.715) cone(group, side * (ROAD_HALF + 0.35), z, m)
+      else if (r < 0.8) nobori(group, side * (ROAD_HALF + 0.75), z, side, m)
+      else if (r < 0.86) andon(group, side * (FRONT_X - 0.5), z, side, m)
     }
   }
   // road: patched trench lines and manhole covers in the lanes
