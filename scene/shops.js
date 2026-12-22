@@ -3,6 +3,7 @@
 // paper lanterns (chochin) hanging from it, and projecting vertical signs on the upper floors.
 // Shop names are generic trade names, not those of real shops.
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { M, paint, canvasTexture, uvMetres } from './materials.js'
 import { FRONT_X, ROAD_HALF, STREET, streetY, CROSS } from './world.js'
 
@@ -28,13 +29,27 @@ function facadeTextures() {
         for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 32) { c.strokeStyle = 'rgba(0,0,0,.06)'; c.strokeRect(x + (y / 16 % 2) * 16, y, 32, 16) }
       }
       const floors = 2, fh = h / floors
+      // the wall itself is not one flat colour: soft blotches of wear and old repaint, panel
+      // joints (siding sheets / precast panels) and the floor line of each storey
+      for (let i = 0; i < 40; i++) {
+        const r = 30 + rnd() * 90, x0 = rnd() * w, y0 = rnd() * h, light = rnd() < 0.5
+        const g = c.createRadialGradient(x0, y0, 0, x0, y0, r)
+        g.addColorStop(0, light ? 'rgba(255,255,250,.10)' : 'rgba(70,60,50,.08)'); g.addColorStop(1, 'rgba(0,0,0,0)')
+        c.fillStyle = g; c.fillRect(x0 - r, y0 - r, 2 * r, 2 * r)
+      }
+      if (d % 3 !== 1) { c.fillStyle = 'rgba(0,0,0,.13)'; for (let x = 0; x < w; x += 128) c.fillRect(x, 0, 2, h) }
+      for (let f = 1; f < floors; f++) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, f * fh - 4, w, 3); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(0, f * fh - 1, w, 2) }
       for (let f = 0; f < floors; f++) {
         const n = d < 2 ? 2 : d < 4 ? 3 : 1
         const ww = n === 1 ? w * 0.7 : w / n * 0.62, wh = fh * (d % 2 ? 0.45 : 0.55)
         for (let i = 0; i < n; i++) {
           const cx = (i + 0.5) * w / n, x = cx - ww / 2, y = f * fh + fh * 0.22
           rects.push([x, y, ww, wh])
-          c.fillStyle = 'rgba(70,70,70,1)'; c.fillRect(x - 5, y - 5, ww + 10, wh + 10)   // frame
+          // rain stains running down from the sill
+          const st = c.createLinearGradient(0, y + wh + 8, 0, y + wh + 8 + fh * 0.45)
+          st.addColorStop(0, 'rgba(60,55,50,.22)'); st.addColorStop(1, 'rgba(60,55,50,0)')
+          c.fillStyle = st; for (let k = 0; k < 5; k++) c.fillRect(x - 6 + rnd() * (ww + 6), y + wh + 8, 3 + rnd() * 8, fh * 0.45)
+          c.fillStyle = d % 2 ? 'rgba(175,180,182,1)' : 'rgba(120,118,112,1)'; c.fillRect(x - 5, y - 5, ww + 10, wh + 10)   // aluminium or painted frame
           const g = c.createLinearGradient(0, y, 0, y + wh)
           g.addColorStop(0, '#2b3440'); g.addColorStop(1, '#4b5560')
           c.fillStyle = g; c.fillRect(x, y, ww, wh)
@@ -231,7 +246,8 @@ export function buildShops() {
   // photo: cream, beige and off-white siding and tiles, some grey, few dark or blue walls
   const wallColors = [0xdcd8ce, 0xe6dfd0, 0xd2c8b4, 0xe2ded6, 0xc8c2b6, 0xbfc3c4, 0xeee9de, 0xd9cfbd, 0xa8a49c, 0x9fa8ae, 0x5c4c40, 0xf0eee6, 0x8a7a68, 0xc9b9a0]
   // photo: mostly faded red-and-white canvas, now and then yellow
-  const stripes = [['#efe8da', '#c4433f'], ['#f1ebe0', '#b8363c'], ['#e9e2c8', '#b23a2e'], ['#ece4d4', '#cf5a4e'], ['#e8b528', '#c0392b']].map(([a, b]) => stripeTexture(a, b))
+  // photo: faded red-and-white canvas all along (sun-bleached, the reds gone pinkish)
+  const stripes = [['#ebe4d6', '#b85a52'], ['#eee8dc', '#ad4e4c'], ['#e6dfcc', '#a8524a'], ['#e9e2d2', '#c0685e']].map(([a, b]) => stripeTexture(a, b))
   const shutter = paint(0x8f9497, { rough: 0.5, metal: 0.4, name: 'shutter', weather: { grime: 0.4 } })
   const fronts = shopfrontTextures()
   const frontMats = fronts.map((t, i) => {
@@ -244,7 +260,7 @@ export function buildShops() {
   const planter = paint(0x6b5a4a, { rough: 0.8, name: 'planter' })
   const leaves = new THREE.MeshStandardMaterial({ color: 0x2f5a26, roughness: 0.8, name: 'leaves' })
   const blossom = new THREE.MeshStandardMaterial({ color: 0xe89ab8, roughness: 0.8, name: 'blossom' })
-  const lantern = new THREE.MeshStandardMaterial({ color: 0x3a0503, emissive: 0xff3a14, emissiveIntensity: 2.6, roughness: 0.6, name: 'chochin' })
+  const lantern = new THREE.MeshStandardMaterial({ color: 0x8a1a12, emissive: 0xff3a14, emissiveIntensity: 2.6, roughness: 0.6, name: 'chochin' })
   // photo: most of the arcade lanterns are white paper globes, lit warm at dusk
   // paper over bamboo ribs: brightest round the middle, dimmer toward the caps, thin dark ribs
   const globeTex = canvasTexture(32, 128, (c, w, h) => {
@@ -256,10 +272,11 @@ export function buildShops() {
     c.fillStyle = 'rgba(60,35,10,.35)'
     for (let y = 6; y < h; y += 9) c.fillRect(0, y, w, 1)
   })
-  const globe = new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: 0xffffff, emissiveMap: globeTex, emissiveIntensity: 1.5, roughness: 0.7, name: 'globeLantern' })
+  const globe = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, emissive: 0xffffff, emissiveMap: globeTex, emissiveIntensity: 1.5, roughness: 0.7, name: 'globeLantern' })
   const globeGeo = new THREE.SphereGeometry(0.2, 14, 10).scale(1, 0.95, 1)
   const lanternCap = paint(0x1a1a1a, { rough: 0.6, name: 'lanternCap' })
   const frame = paint(0x55504a, { rough: 0.6, metal: 0.3, name: 'awningFrame' })
+  const postM = paint(0x3a2a20, { rough: 0.6, metal: 0.2, name: 'arcadePost', weather: { grime: 0.4, rust: 0.2 } })
   const lanternGeo = new THREE.SphereGeometry(0.15, 12, 8).scale(1, 1.4, 1)
   for (const side of [-1, 1]) {
     let z = STREET.z1
@@ -351,8 +368,55 @@ export function buildShops() {
         ? [[fx, yb, z1], [fx, yb, z0], [fx, yt, z0], [fx, yt, z1]]
         : [[fx, yb, z0], [fx, yb, z1], [fx, yt, z1], [fx, yt, z0]]
       group.add(new THREE.Mesh(quad(...pts, [0, 0, uu, 0, uu, vv, 0, vv]), fm))
+      // relief (the walls must not read as flat boards): sills and lintels proud of the wall at
+      // each window of the grid designs (where their texture puts them), a floor band over
+      // the arcade and a cornice lip at the top; one merged mesh per building
+      {
+        const parts = [], along = (a, y, len, hgt, dep) => {
+          const g = new THREE.BoxGeometry(dep, hgt, len)
+          const zz = side < 0 ? z1 - a - len / 2 : z0 + a + len / 2
+          g.translate(fx - side * dep / 2, y, zz); parts.push(g)
+        }
+        along(0, yb + 0.06, w, 0.14, 0.12)               // floor band
+        along(-0.05, yt + 0.09, w + 0.1, 0.2, 0.22)      // cornice lip
+        if (fi < 6) {
+          const n = fi < 2 ? 2 : fi < 4 ? 3 : 1, ww = n === 1 ? 512 * 0.7 : 512 / n * 0.62, wh = 192 * (fi % 2 ? 0.45 : 0.55)
+          for (let k = 0; yb + k * 6 < yt; k++) for (let f = 0; f < 2; f++) for (let r = 0; r * 8 < w; r++) for (let i = 0; i < n; i++) {
+            const cx = (i + 0.5) * 512 / n, py = f * 192 + 192 * 0.22
+            const a = r * 8 + (cx - ww / 2) / 64, len = ww / 64
+            const top = yb + (k + 1) * 6 - py / 64, bot = top - wh / 64
+            if (a < 0.1 || a + len > w - 0.1 || bot < yb + 0.2 || top > yt - 0.2) continue
+            along(a - 0.12, bot - 0.1, len + 0.24, 0.07, 0.16)   // sill
+            along(a - 0.05, top + 0.08, len + 0.1, 0.06, 0.07)   // lintel
+            along(a - 0.08, (top + bot) / 2, 0.06, top - bot, 0.08)          // jambs
+            along(a + len + 0.02, (top + bot) / 2, 0.06, top - bot, 0.08)
+          }
+        }
+        group.add(new THREE.Mesh(mergeGeometries(parts), cached('trim' + wallC, () => {
+          const c = new THREE.Color(wallC).multiplyScalar(0.82)
+          return paint(c.getHex(), { rough: 0.8, name: 'trim', weather: { streaks: 0.5, grime: 0.5 } })
+        })))
+      }
+      // a name board across the upper front (photo: 時計店, 書店 boards over the arcade),
+      // generic names; slightly faded, on a thin steel frame
+      if (!kb && H > 6 && rnd() < 0.35) {
+        const nm = pick(['山本', '丸三', '中央', '大黒', '富士見', '新井', '松本', '一富士']) + ' ' + pick(TRADES).replace(' ', '')
+        const [bb, bf] = pick([['#f2efe6', '#1b1b1b'], ['#f2efe6', '#1e3a7a'], ['#1d3a6a', '#f4f1e8'], ['#efe6cf', '#9a1e16'], ['#2a4a2e', '#f0ead8']])
+        const bm = cached('nb' + nm + bb, () => {
+          const m = new THREE.MeshStandardMaterial({ map: signTexture(nm, bb, bf), roughness: 0.6, name: 'nameBoard' })
+          m.userData.weather = { streaks: 0.4, grime: 0.3 }
+          return m
+        })
+        const L = Math.min(w - 0.8, 7.5), bh = Math.min(1.2, L / 5.3), by0 = yb + 0.35 + rnd() * 0.6, bx = xf - side * 0.12
+        const bp = side < 0
+          ? [[bx, by0, zc + L / 2], [bx, by0, zc - L / 2], [bx, by0 + bh, zc - L / 2], [bx, by0 + bh, zc + L / 2]]
+          : [[bx, by0, zc - L / 2], [bx, by0, zc + L / 2], [bx, by0 + bh, zc + L / 2], [bx, by0 + bh, zc - L / 2]]
+        group.add(new THREE.Mesh(quad(...bp), bm))
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.1, bh + 0.08, L + 0.08), cached('nbFrame', () => paint(0x5a5a58, { rough: 0.6, metal: 0.4, name: 'nameBoardFrame', weather: { rust: 0.3 } })))
+        edge.position.set(bx + side * 0.06, by0 + bh / 2, zc); group.add(edge)
+      }
       // street level: lit glass shopfront or a roller shutter, slightly recessed
-      const sx = xf + side * 0.3
+      const sx = xf + side * 0.75   // set well back: dark under the arcade (photo)
       const rf2 = rnd(), fi2 = rf2 < 0.2 ? 4 + Math.floor(rnd() * 2) : rf2 < 0.32 ? 6 + Math.floor(rnd() * 2) : Math.floor(rnd() * 4)
       const fw = (z1 - z0 - 0.6) / 4
       const sp = side < 0
@@ -360,8 +424,8 @@ export function buildShops() {
         : [[sx, y0, z0 + 0.3], [sx, y0, z1 - 0.3], [sx, y0 + 2.7, z1 - 0.3], [sx, y0 + 2.7, z0 + 0.3]]
       group.add(new THREE.Mesh(quad(...sp, [0, 0, fw, 0, fw, 1, 0, 1]), frontMats[fi2]))
       for (const pz of [z0 + 0.15, z1 - 0.15]) {
-        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 0.16), cached('pil', () => paint(0x4a4540, { rough: 0.7, name: 'pilaster' })))
-        pil.position.set(xf + side * 0.175, y0 + 1.8, pz); group.add(pil)
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.6, 0.2), cached('pil', () => paint(0x5a524a, { rough: 0.7, name: 'pilaster', weather: { grime: 0.5 } })))
+        pil.position.set(xf + side * 0.4, y0 + 1.8, pz); group.add(pil)
       }
       // potted plants and flowers on the pavement in front of some shops
       if (rnd() < 0.45) for (let k = 0, n = 1 + Math.floor(rnd() * 3); k < n; k++) {
@@ -397,8 +461,8 @@ export function buildShops() {
           m.userData.weather = { grime: 0.6, streaks: 0.3 }
           return m
         })
-        const xo = side * (ROAD_HALF + 0.75)                 // front edge, just inside the kerb
-        const ya = y0 + 3.55 + rnd() * 0.15, yo = y0 + 2.9 + rnd() * 0.1
+        const xo = side * (ROAD_HALF + 0.45)                 // front edge, over the kerb (photo: a deep arcade)
+        const ya = y0 + 3.5 + rnd() * 0.1, yo = y0 + 2.8 + rnd() * 0.08
         // pleats every 0.25 m across the run (z), each a shallow V
         const P = Math.max(2, Math.round((z1 - z0) / 0.25)), pos = [], uv = [], idx = []
         for (let k = 0; k <= P * 2; k++) {
@@ -414,23 +478,25 @@ export function buildShops() {
         group.add(new THREE.Mesh(g, am))
         // valance: a vertical strip of the same canvas along the front
         const vp = side < 0
-          ? [[xo, yo - 0.32, z1], [xo, yo - 0.32, z0], [xo, yo, z0], [xo, yo, z1]]
-          : [[xo, yo - 0.32, z0], [xo, yo - 0.32, z1], [xo, yo, z1], [xo, yo, z0]]
+          ? [[xo, yo - 0.45, z1], [xo, yo - 0.45, z0], [xo, yo, z0], [xo, yo, z1]]
+          : [[xo, yo - 0.45, z0], [xo, yo - 0.45, z1], [xo, yo, z1], [xo, yo, z0]]
         const rep = (z1 - z0) / 1.0
-        group.add(new THREE.Mesh(quad(...vp, [0, 0, rep, 0, rep, 0.3, 0, 0.3]), am))
+        group.add(new THREE.Mesh(quad(...vp, [0, 0, rep, 0, rep, 0.45, 0, 0.45]), am))
         // pipe frame: posts at the kerb, a front beam, rafters back to the wall
-        for (let pz = z0 + 0.15; pz < z1; pz += Math.max(1, (z1 - z0 - 0.3) / Math.ceil((z1 - z0) / 3.6))) {
-          // cantilevered from the wall (photo: no posts at the kerb): a diagonal strut under each rafter
-          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, Math.hypot(xf - xo, 0.9) * 0.6, 6), frame)
-          st.position.set(xf + (xo - xf) * 0.3, ya - 0.75, pz); st.rotation.z = Math.atan2(0.9, xo - xf) + Math.PI / 2 * (side > 0 ? 1 : -1) * 0; st.lookAt(xf + (xo - xf) * 0.6, ya - 0.2, pz); st.rotateX(Math.PI / 2); group.add(st)
+        // dark-brown posts along the kerb every 2-3 m (photo), rising above the canvas, with a
+        // rafter from each back to the wall
+        for (let pz = z0 + 0.2 + rnd() * 0.6; pz < z1 - 0.1; pz += 2.8 + rnd() * 1.0) {
+          const ph = 3.3 + rnd() * 0.4
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, ph, 0.1), postM)
+          post.position.set(xo + side * 0.06, y0 + ph / 2, pz); group.add(post)
           const raf = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, Math.hypot(xf - xo, ya - yo), 6), frame)
           raf.position.set((xf + xo) / 2, (ya + yo) / 2 - 0.06, pz)
           raf.lookAt(xo, yo - 0.06, pz); raf.rotateX(Math.PI / 2); group.add(raf)
         }
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, z1 - z0, 6), frame)
-        beam.rotation.x = Math.PI / 2; beam.position.set(xo + side * 0.03, yo - 0.34, (z0 + z1) / 2); group.add(beam)
+        beam.rotation.x = Math.PI / 2; beam.position.set(xo + side * 0.03, yo - 0.47, (z0 + z1) / 2); group.add(beam)
         // lanterns under the canvas, a little in from the front
-        const red = rnd() < 0.3
+        const red = rnd() < 0.15
         if (rnd() < 0.75) for (let lz = z0 + 0.8 + rnd(); lz < z1 - 0.5; lz += 2.6 + rnd() * 1.5) {
           const lx = xo - side * 0.25, ly = yo - 0.62
           const l = new THREE.Mesh(red ? lanternGeo : globeGeo, red ? lantern : globe); l.position.set(lx, ly, lz); group.add(l)
@@ -447,7 +513,7 @@ export function buildShops() {
         const vt = pick(TRADES)
         // photo: mostly white boards with black or dark-green lettering, now and then a maroon
         // board with gold lettering
-        const [b2, f2] = pick([['#f6f4ee', '#1a1a1a'], ['#f6f4ee', '#1f4a2a'], ['#f6f4ee', '#1a1a1a'], ['#5a1612', '#e8c66a'], ['#f3efe4', '#1d2a55'], ['#2a5a8a', '#ffffff']])
+        const [b2, f2] = pick([['#f6f4ee', '#1a1a1a'], ['#f6f4ee', '#1f4a2a'], ['#f6f4ee', '#1a1a1a'], ['#5e3a32', '#e0c890'], ['#f3efe4', '#1d2a55'], ['#4e6070', '#f0f0ea']])
         const vm = cached('v' + vt + b2, () => new THREE.MeshStandardMaterial({ map: verticalSignTexture(vt, b2, f2), roughness: 0.6, name: 'vsign' }))
         const tall = floors >= 3 && rnd() < 0.5, VH = tall ? 4.8 : 3.4
         const box = new THREE.BoxGeometry(0.9, VH, 0.25)

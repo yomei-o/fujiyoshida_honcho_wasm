@@ -740,7 +740,7 @@ void drawBand(const View& V,Frame& f,int y0,int y1,DrawStats& st,long long* coun
             CV& o=cv[i];
             Vec3 wp=worldOf(it.mv,cl.v[i]);
             toCam(wp,o);
-            if(wire&&o.w>nearZ){toCam(wp+octDecode(cl.v[i].nrm)*(o.w*halfPx*1.1f),o);}
+            if(wire&&o.w>nearZ){toCam(wp+octDecode(cl.v[i].nrm)*(o.w*halfPx*.45f),o);}   // ~0.5 px: the TAA jitter turns it into coverage
             if(o.w>nearZ){o.q=1/o.w;o.sx=(o.x*o.q*.5f+.5f)*W+V.jx;o.sy=(.5f-o.y*o.q*.5f)*H+V.jy;}
           }
           counters[3]+=nv;

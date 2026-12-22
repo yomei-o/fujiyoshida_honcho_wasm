@@ -192,9 +192,9 @@ struct Camera {
 };
 
 struct Post {
-  float distortion=.04f,aberration=.0003f,grain=.03f,vignette=.3f;
+  float distortion=.04f,aberration=.0003f,grain=.04f,vignette=.3f;
   float bloom=.22f,shafts=1;
-  float sharpen=.6f;   // contrast-adaptive sharpening (0 = off)
+  float sharpen=.3f;   // contrast-adaptive sharpening (0 = off)
   bool autoExposure=true;
   float bias=-.6f;    // a dusk street in shade: well under the auto exposure's middle grey, so the lamps and windows carry it
   float saturation=1.3f,contrast=.35f;   // final grade after AgX

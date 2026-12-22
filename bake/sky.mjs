@@ -267,7 +267,7 @@ const t0 = transmit(SUNSET), t1 = transmit(TARGET)
 // The evening colour is graded, not physical: carry over the brightness ratio only and give
 // a high sun a near-white colour.
 const Y = t => 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2]
-const col = DAY ? [1.0, 0.96, 0.9] : [1.0, 0.74, 0.5]
+const col = DAY ? [1.0, 0.93, 0.83] : [1.0, 0.74, 0.5]   // midday: a warm winter sun (photo)
 const sunRad = col.map(c => 7.5 * 0.777 * c / Y(col) * (DAY ? Y(t1) / Y(t0) : 1))
 const trailer = new DataView(new ArrayBuffer(28))
 ;[83, 85, 78, 48].forEach((c, i) => trailer.setUint8(i, c))   // 'SUN0'

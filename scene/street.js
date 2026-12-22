@@ -33,7 +33,7 @@ function pavingMaterial() {
     for (let y = 0; y < h; y += bh) for (let x = -bw; x < w; x += bw) {
       const ox = (y / bh) % 2 ? bw / 2 : 0
       const v = 0.82 + Math.random() * 0.3
-      c.fillStyle = `rgb(${172 * v | 0},${118 * v | 0},${106 * v | 0})`
+      c.fillStyle = `rgb(${158 * v | 0},${126 * v | 0},${114 * v | 0})`
       c.fillRect(x + ox + 1, y + 1, bw - 2, bh - 2)
     }
     for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2) }

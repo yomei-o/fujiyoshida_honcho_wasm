@@ -156,7 +156,7 @@ export function buildClutter() {
       else if (r < 0.44) aBoard(group, side * (FRONT_X - 1.2), z, side, m)
       else if (r < 0.62) potPlant(group, xs, z, m)
       else if (r < 0.7) crates(group, xs, z, m)
-      else if (r < 0.76) cone(group, side * (ROAD_HALF + 0.35), z, m)
+      else if (r < 0.715) cone(group, side * (ROAD_HALF + 0.35), z, m)
     }
   }
   // road: patched trench lines and manhole covers in the lanes

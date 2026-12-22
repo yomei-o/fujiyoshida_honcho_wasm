@@ -8,9 +8,9 @@ import { ROAD_HALF, FRONT_X, STREET, streetY, inCross, CROSS } from './world.js'
 let seed = 31
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
 
-function tubeAlong(points, r, mat, radial = 8) {
+function tubeAlong(points, r, mat, radial = 8, segs = 0) {
   const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)))
-  return new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, points.length * 6), r, radial, false), mat)
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, segs || Math.max(8, points.length * 6), r, radial, false), mat)
 }
 // Hexagonal lantern: a tapered frosted body (lit), a dark frame, cap and finial.
 function lanternHead(mat, glow) {
@@ -76,7 +76,7 @@ function streetLamp(group, x, z, side, m) {
 }
 function utilityPole(group, x, z, m, H = 11.5) {
   const y0 = streetY(z) + 0.15
-  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.19, H, 12), m.concrete)
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, H, 12), m.concrete)
   p.position.set(x, y0 + H / 2, z); group.add(p)
   const tops = []
   // cross-arms with insulators at two levels
@@ -110,7 +110,7 @@ function utilityPole(group, x, z, m, H = 11.5) {
     const arm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.08), m.steel)
     arm.position.set(x, y0 + H - 2.2, z); group.add(arm)
   }
-  if (rnd() < 0.08) {
+  if (rnd() < 0.03) {
     const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 1.8, 12, 1, true), m.guard)
     guard.position.set(x, y0 + 0.9, z); group.add(guard)
   }
@@ -126,7 +126,8 @@ function utilityPole(group, x, z, m, H = 11.5) {
     band.position.set(x, y0 + hy + 0.6, z); group.add(band)
   }
   // telecom cables lower down
-  for (const hy of [H - 3.8, H - 4.3, H - 5]) tops.push([x + 0.15 * Math.sign(-x), y0 + hy, z])
+  // (photo: a thick bunch of them, two or three levels of six to ten cables, lashed bundles)
+  for (let k = 0; k < 9; k++) tops.push([x + (0.12 + (k % 3) * 0.07) * Math.sign(-x), y0 + H - 3.6 - Math.floor(k / 3) * 0.45 - (k % 3) * 0.06, z + ((k % 3) - 1) * 0.05])
   // pole step bolts
   for (let hy = 2.2; hy < H - 2; hy += 0.45) {
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 4), m.steel)
@@ -162,7 +163,8 @@ function sagWire(a, b, sag, r, mat) {
     const t = i / 12
     pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t])
   }
-  return tubeAlong(pts, r, mat, 4)
+  // thin (the renderer keeps a sub-pixel line, TAA turns it into coverage), few segments
+  return tubeAlong(pts, r, mat, 3, 14)
 }
 // Overhead direction sign on a cantilever from the right-hand pavement, facing oncoming traffic:
 // from the walker's side only its grey back with the stiffening rails shows (photo).
@@ -170,7 +172,7 @@ function overheadSign(group, z, m, k = 1) {
   const y0 = streetY(z) + 0.15, x = ROAD_HALF + 0.7, top = 7.4 * k
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, top, 12), m.signPole)
   pole.position.set(x, y0 + top / 2, z); group.add(pole)
-  const W = 4.6 * k, H = 2.9 * k, cx = 0.6
+  const W = 4.2 * k, H = 2.3 * k, cx = 0.6   // (photo: a modest grey board, not a wall at the vanishing point)
   for (const dy of [-0.15, 0.35]) {
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, x - cx + W / 2 - 0.3, 8), m.signPole)
     arm.rotation.z = Math.PI / 2; arm.position.set((x + cx - W / 2 + 0.3) / 2, y0 + top - 0.6 + dy * k, z); group.add(arm)
@@ -246,7 +248,7 @@ export function buildLamps() {
     banner: new THREE.MeshStandardMaterial({ map: bannerTexture(), emissive: 0xffffff, emissiveMap: bannerTexture(), emissiveIntensity: 0.9, roughness: 0.8, name: 'banner' }),
     signBox: paint(0x3a332c, { rough: 0.5, metal: 0.3, name: 'signBox' }),
     flowers: new THREE.MeshStandardMaterial({ color: 0xd88fb8, roughness: 0.9, name: 'poleFlowers' }),
-    concrete: paint(0x8e908e, { rough: 0.85, name: 'polConcrete', weather: { grime: 0.5, streaks: 0.4 } }), steel: M.galvanised(),
+    concrete: paint(0x7e807e, { rough: 0.85, name: 'polConcrete', weather: { grime: 0.5, streaks: 0.4 } }), steel: M.galvanised(),
     poleAds: [['#f6f2e6', '#1a3a7a', '内科医院', 'この先100m'], ['#f3d23a', '#1a1a1a', '学習塾', '200m先'], ['#f6f2e6', '#a01a1a', '歯科', '左折50m'],
       ['#f6f2e6', '#1a5a2a', '不動産', '駅前通り'], ['#2a4a8a', '#ffffff', '整骨院', 'すぐそこ'], ['#f3d23a', '#a01a1a', '葬祭', '300m先']]
       .map(([bg, fg, n, sub]) => new THREE.MeshStandardMaterial({ map: poleAdTexture(bg, fg, n, sub), roughness: 0.4, name: 'poleAd' })),
@@ -254,39 +256,33 @@ export function buildLamps() {
     cable: M.cable(),
     guard: new THREE.MeshStandardMaterial({ map: guardTexture(), roughness: 0.6, side: THREE.DoubleSide, name: 'poleGuard' }),
     signPole: paint(0x8a9094, { rough: 0.5, metal: 0.5, name: 'signPole', weather: { grime: 0.3 } }),
-    signBack: paint(0x9a9fa2, { rough: 0.6, metal: 0.4, name: 'signBack', weather: { streaks: 0.4 } }),
+    signBack: paint(0xb8bcbe, { rough: 0.6, metal: 0.4, name: 'signBack', weather: { streaks: 0.4 } }),
     signalBox: paint(0x3a3f44, { rough: 0.5, metal: 0.3, name: 'signalBox' }),
     red: new THREE.MeshStandardMaterial({ color: 0x220000, emissive: 0xff2414, emissiveIntensity: 6, name: 'signalRed' }),
   }
   // overhead signs beyond the first crossing and further up (photo)
   overheadSign(group, 372, m)   // ~220 m ahead of the start (photo)
-  overheadSign(group, CROSS[1].z - CROSS[1].w / 2 - 40, m, 0.9)
   for (const c of CROSS) if (c.signals) { signals(group, c, m); junctionLights(group, c, m) }
-  // ornamental lamps: both sides, staggered, every 13 m
-  // the ornamental lamps end at the second crossing: beyond it the street is plainer
-  const lampEnd = CROSS[1].z
-  for (let z = STREET.z1 - 6, i = 0; z > lampEnd; z -= 18, i++) {
-    const za = z - (i % 2) * 2, zb = z - 9 - (i % 2) * 2
-    if (!inCross(za, 1.5)) streetLamp(group, -(ROAD_HALF + 0.55), za, -1, m)
-    if (!inCross(zb, 1.5)) streetLamp(group, ROAD_HALF + 0.55, zb, 1, m)
-  }
+  // (no ornamental lamp poles: the photo's street has only the arcade posts and utility poles)
   // utility poles on both pavements at the shop line, every ~32 m, and their lines
   for (const side of [-1, 1]) {
     let prev = null
     for (let z = STREET.z1 - 2 + side * 5; z > STREET.z0 + 10; z -= 30 + rnd() * 6) {
       if (inCross(z, 1.5)) z -= 14
-      const x = side * (ROAD_HALF + 0.3)
+      const x = side * (ROAD_HALF + 0.2)
       const tops = utilityPole(group, x, z, m, 10.5 + rnd() * 2)
-      if (prev) prev.forEach((a, k) => group.add(sagWire(a, tops[k], 0.45 + k * 0.08 + rnd() * 0.2, k < 6 ? 0.012 : 0.026, m.cable)))
-      // service drops to the shops and a line across the street now and then
-      for (let k = 0; k < 2; k++) {
-        const a = tops[6 + k], zz = z + (rnd() - 0.5) * 14
-        group.add(sagWire(a, [side * (FRONT_X + 0.2), streetY(zz) + 5.5 + rnd(), zz], 0.3, 0.01, m.cable))
+      // spans pole to pole: power lines nearly taut, telecom bundles a little slacker
+      if (prev) prev.forEach((a, k) => group.add(sagWire(a, tops[k], (k < 6 ? 0.12 : 0.22) + rnd() * 0.12, k < 6 ? 0.006 : k % 3 === 0 ? 0.022 : 0.01, m.cable)))
+      // service drops to the buildings on both sides of the pole, every few metres
+      for (let k = 0, n = 4 + Math.floor(rnd() * 4); k < n; k++) {
+        const a = tops[6 + Math.floor(rnd() * 9)], zz = z + (rnd() - 0.5) * 22, far = rnd() < 0.3
+        const bx = (far ? -side : side) * (FRONT_X + 0.1)
+        group.add(sagWire(a, [bx, streetY(zz) + 4.6 + rnd() * 2.5, zz], 0.08 + rnd() * 0.15, 0.005, m.cable))
       }
       // lines across the street, at slants, sagging (photo: a tangle overhead)
       for (let k = 0, n = rnd() < 0.8 ? 1 + Math.floor(rnd() * 3) : 0; k < n; k++) {
         const a = tops[Math.floor(rnd() * tops.length)], zz = z - 3 - rnd() * 25
-        group.add(sagWire(a, [-side * (ROAD_HALF + 0.3), streetY(zz) + 6 + rnd() * 4, zz], 0.6 + rnd() * 0.8, k ? 0.012 : 0.02, m.cable))
+        group.add(sagWire(a, [-side * (ROAD_HALF + 0.2), streetY(zz) + 6 + rnd() * 4, zz], 0.2 + rnd() * 0.3, k ? 0.006 : 0.012, m.cable))
       }
       prev = tops
     }
