@@ -150,6 +150,7 @@ struct Light {
   Vec3 hazeTint{.72f,.8f,1.12f};   // dusk: the air in front of Fuji's shaded foot reads blue-violet, not the peach of the horizon   // far slopes in shade: grey-blue at dusk (photo)
   float giDesat=0;   // 0..1: pull the shade light toward grey (midday: the bounce off sunlit ground the probes miss)
   float distantSun=3.4f;
+  Vec3 distantSunDir{0,0,0};   // if set: the light on the far mountain (midday: the photo's low morning sun from the south-east)
   float glowLo=1300,glowHi=2300;   // dusk: the low sun leaves Fuji's foot in the shadow of the hills and the earth, only the upper cone glows (m above the street)   // low sun on the far snow (photo)
   bool day=false;   // a sky with a high sun (sky_day.bin): lamps off, neutral shade
 };
@@ -198,7 +199,7 @@ struct Camera {
 struct Post {
   float distortion=.04f,aberration=.0003f,grain=.04f,vignette=.4f;
   float bloom=.22f,shafts=1;
-  float sharpen=.3f;   // contrast-adaptive sharpening (0 = off)
+  float sharpen=.4f;   // contrast-adaptive sharpening (0 = off)
   bool autoExposure=true;
   float bias=-.75f;   // a dusk street in shade: well under the auto exposure's middle grey, so the lamps and windows carry it
   float saturation=1.3f,contrast=.35f;   // final grade after AgX

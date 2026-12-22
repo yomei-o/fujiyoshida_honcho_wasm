@@ -1355,7 +1355,10 @@ void post(const Scene& s,Frame& f,const Post& P,float dt,float time) {
       const float* c=&f.color[((size_t)fy*W+fx)*3];
       float l=(c[0]+A[i])*.2126f+(c[1]+A[i+1])*.7152f+(c[2]+A[i+2])*.0722f;
       float u=(x+.5f)/bw-.5f,v=(y+.5f)/bh-.62f;
-      float w=std::exp(-(u*u+v*v)*4)*(f.depth[(size_t)fy*W+fx]>0?1.f:.35f);
+      // the far mountain counts little (like the sky): the street sets the exposure and Fuji
+      // keeps its own values (bright snow with gradation, dark rock) instead of being averaged
+      float dd=f.depth[(size_t)fy*W+fx];
+      float w=std::exp(-(u*u+v*v)*4)*(dd>1.f/3000?1.f:dd>0?.12f:.35f);
       sl+=std::log(std::max(std::min(l,12.f),1e-4f))*w;sw+=w;
     }
     float target=std::clamp((float)(std::log(.18)-sl/sw)+P.bias,std::log(.04f),std::log(4.f));

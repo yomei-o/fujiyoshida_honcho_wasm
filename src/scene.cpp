@@ -146,7 +146,8 @@ void beginScene(Scene& s,int nMovers) {
   if(s.light.sunDir.y>.3f){   // midday: the shade is lit by a blue sky already, no extra grade
     s.light.day=true;s.light.giStrength=.22f;s.light.giDesat=.8f;s.light.giTint={1.06f,.98f,.86f};   // deep shade under the arcades (photo)
     s.light.glowHi=0;   // no dusk glow band: the whole mountain in sun
-    s.light.distantTint={.1f,.13f,.24f};s.light.distantSun=.36f;   // lit faces bright, lee faces blue (photo)   // Fuji a little darker than the sky behind it (photo)
+    s.light.distantSunDir=normalize(Vec3(-.72f,.48f,-.5f));   // its east faces lit, the west faces in blue shade (photo)
+    s.light.distantTint={.38f,.34f,.3f};s.light.distantSun=.36f;   // lit faces bright, lee faces blue (photo)   // Fuji a little darker than the sky behind it (photo)
     s.light.hazeTint={.78f,.86f,1.05f};s.light.hazeDensity=.0000015f;   // winter air: Fuji's lower slopes blue-grey (photo)
   }
   s.movers.assign(std::max(0,nMovers),Mover());
@@ -448,7 +449,8 @@ void addMesh(Scene& s,int material,int mover,uint32_t flags,size_t nv,size_t ni,
       else rad={rad.x*L.distantTint.x,rad.y*L.distantTint.y,rad.z*L.distantTint.z};   // far slopes in shade (Light::distantTint)
       float gloss=1-mat.rough*.75f;
       amb=diffuse*rad+f0*rad*gloss;
-      float ndl=dot(nn,L.sunDir);
+      Vec3 sdir=distant&&(L.distantSunDir.x!=0||L.distantSunDir.y!=0)?L.distantSunDir:L.sunDir;
+      float ndl=dot(nn,sdir);
       if(dbl)ndl=std::fabs(ndl)*(ndl>0?1:.55f);
       ndl=std::max(0.f,ndl);
       float glow=distant&&L.glowHi>L.glowLo?smoothstep(L.glowLo,L.glowHi,p.y):1.f;
