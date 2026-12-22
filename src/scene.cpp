@@ -428,7 +428,7 @@ void addMesh(Scene& s,int material,int mover,uint32_t flags,size_t nv,size_t ni,
       Vec3 rad=irr(nn);
       if(dbl)rad=(rad+irr(nn*-1))*.5f;   // leaves and cloth: light from both faces
       rad=rad*L.giStrength;if(!distant)rad={rad.x*L.giTint.x,rad.y*L.giTint.y,rad.z*L.giTint.z};
-      else rad={rad.x*.75f,rad.y*.95f,rad.z*1.45f};   // far slopes in shade: blue (photo), the sun side warm
+      else rad={rad.x*.88f,rad.y*.95f,rad.z*1.16f};   // far slopes in shade: grey-blue (photo), the sun side warm
       float gloss=1-mat.rough*.75f;
       amb=diffuse*rad+f0*rad*gloss;
       float ndl=dot(nn,L.sunDir);

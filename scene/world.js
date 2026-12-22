@@ -13,8 +13,8 @@ export const ROAD_HALF = 3.5
 export const PAVE_W = 3.0
 export const FRONT_X = ROAD_HALF + PAVE_W      // building line
 export const STREET = { z0: -650, z1: 620 }
-export const GRADE = 0.022                      // the street climbs toward Fuji
-export const FUJI = { x: -279, z: -15967, h: 3006 }   // real summit (bake/fujidem.mjs), a little left of the street
+export const GRADE = 0.04                       // the street climbs toward Fuji (~4 %, GSI DEM5A)
+export const FUJI = { x: -139, z: -15969, h: 3006 }   // real summit (bake/fujidem.mjs), a little left of the street
 
 // Winter evening: the sun low in the west-south-west, a little behind the right-hand shops.
 export const SUN_DIR = new THREE.Vector3(0.97, 0.06, 0.12).normalize()
@@ -41,5 +41,5 @@ export function walkable(x, z) {
   return z > STREET.z0 + 10 && z < STREET.z1 - 2 && Math.abs(x) < FRONT_X - 0.4
 }
 export const VIEWS = {
-  start: { x: 1.2, z: 590, yaw: 0.016, pitch: 0.098, hfov: 20 },
+  start: { x: 1.2, z: 590, yaw: -0.0035, pitch: 0.102, hfov: 16.5 },   // framed like the photo (vanishing point a little left of centre)
 }

@@ -227,7 +227,7 @@ export function buildLamps() {
     cable: M.cable(),
     guard: new THREE.MeshStandardMaterial({ map: guardTexture(), roughness: 0.6, side: THREE.DoubleSide, name: 'poleGuard' }),
     signPole: paint(0x8a9094, { rough: 0.5, metal: 0.5, name: 'signPole', weather: { grime: 0.3 } }),
-    signBack: paint(0x5e666c, { rough: 0.6, metal: 0.4, name: 'signBack', weather: { streaks: 0.4 } }),
+    signBack: paint(0x9a9fa2, { rough: 0.6, metal: 0.4, name: 'signBack', weather: { streaks: 0.4 } }),
     signalBox: paint(0x3a3f44, { rough: 0.5, metal: 0.3, name: 'signalBox' }),
     red: new THREE.MeshStandardMaterial({ color: 0x220000, emissive: 0xff2414, emissiveIntensity: 6, name: 'signalRed' }),
   }
@@ -236,8 +236,8 @@ export function buildLamps() {
   overheadSign(group, CROSS[1].z - CROSS[1].w / 2 - 40, m, 0.9)
   for (const c of CROSS) if (c.signals) { signals(group, c, m); junctionLights(group, c, m) }
   // ornamental lamps: both sides, staggered, every 13 m
-  // the ornamental lamps end at the signalled junction: beyond it the street is plainer
-  const lampEnd = CROSS.find(c => c.signals).z
+  // the ornamental lamps end at the second crossing: beyond it the street is plainer
+  const lampEnd = CROSS[1].z
   for (let z = STREET.z1 - 6, i = 0; z > lampEnd; z -= 18, i++) {
     const za = z - (i % 2) * 2, zb = z - 9 - (i % 2) * 2
     if (!inCross(za, 1.5)) streetLamp(group, -(ROAD_HALF + 0.55), za, -1, m)

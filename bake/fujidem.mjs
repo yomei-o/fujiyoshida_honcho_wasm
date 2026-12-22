@@ -32,8 +32,8 @@ const elev = (lat, lon) => {
 const O = { lat: 35.4897, lon: 138.8053 }, S = { lat: 35.3606, lon: 138.7274 }
 const mE = Math.cos(O.lat * Math.PI / 180) * 111320, mN = 110950
 const se = (S.lon - O.lon) * mE, sn = (S.lat - O.lat) * mN, sd = Math.hypot(se, sn)
-// the photo has the summit a little left of the street's line: turn the frame ~1 degree
-const turn = -1.0 * Math.PI / 180
+// the photo has the summit a little left of the street's vanishing point: turn the frame ~0.5 degree
+const turn = -0.5 * Math.PI / 180
 let de = se / sd, dn = sn / sd
 ;[de, dn] = [de * Math.cos(turn) - dn * Math.sin(turn), de * Math.sin(turn) + dn * Math.cos(turn)]
 const re = dn, rn = -de
@@ -87,11 +87,13 @@ for (let py = 0; py < TH; py++) for (let qx = 0; qx < TW; qx++) {
   const tree = Math.max(0, Math.min(1, (2350 - abs) / 300))
   const rock = [0.22, 0.2, 0.22], forest = [0.07, 0.11, 0.09]
   const base = rock.map((v, k) => v + (forest[k] - v) * tree)
-  // 15-20 km of winter air: the dark forest and rock read as a saturated mid blue (photo),
-  // the snow keeps its white with blue shadows
+  // 15-20 km of air over the dark forest and rock: a soft grey-blue with a little violet
+  // (photo), the autumn larch and scrub showing rust-brown through it low down; the snow
+  // keeps its white with blue shadows
   const far = Math.min(1, Math.max(0, (-z - 4000) / 9000))
-  const air = [0.13, 0.25, 0.55]
-  const ground = base.map((v, k) => v + (air[k] - v) * far * 0.85)
+  const autumn = Math.max(0, Math.min(1, (1900 - abs) / 500)) * (0.5 + 0.5 * vn(x / 400, z / 400, 7))
+  const air = [0.27 + 0.1 * autumn, 0.29 + 0.02 * autumn, 0.4 - 0.04 * autumn]
+  const ground = base.map((v, k) => v + (air[k] - v) * far * 0.8)
   const col = ground.map((v, k) => (v + ([0.88, 0.9, 0.95][k] - v) * snow) * detail)
   const o = (py * TW + qx) * 4
   for (let k = 0; k < 3; k++) img.data[o + k] = Math.round(Math.pow(Math.min(1, col[k]), 1 / 2.2) * 255)

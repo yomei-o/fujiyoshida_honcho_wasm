@@ -173,7 +173,7 @@ inline float vnoise(float x,float y,float z){
 }
 inline float fbm2(float x,float y,float z){return vnoise(x,y,z)*.65f+vnoise(x*2.3f+17,y*2.3f,z*2.3f)*.35f;}
 // Ground under a point (scene/world.js streetY).
-inline float groundAt(float,float z){return -z*.022f;}
+inline float groundAt(float,float z){return -z*.04f;}
 inline void weather(const Material& m,Vec3 P,Vec3 N,float& r,float& g,float& b){
   float h=P.y-groundAt(P.x,P.z);
   float vert=1-std::fabs(N.y);                    // 1 on walls
