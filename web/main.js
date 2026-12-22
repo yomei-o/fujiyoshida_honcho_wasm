@@ -111,11 +111,11 @@ function run(M, animate, movers, anim) {
   let scale = Number(params.get('scale') ?? 0) || 0.5
   let lastScale = 0
   const adaptive = !params.get('scale')
-  // Two modes. Speed (default): the resolution steps down to keep a frame
-  // near 30 ms. Resolution (?quality=1, G or the button): draw every device
-  // pixel (up to 2x on high-DPI screens) and let the frame rate fall instead.
+  // Two modes. Resolution (default): draw every device pixel (up to 2x on high-DPI
+  // screens) while standing still. Speed (?quality=0, G or the button): the resolution
+  // steps down to keep a frame near 30 ms.
   const saved = (() => { try { return localStorage.getItem('fh_quality') } catch { return null } })()
-  let quality = params.has('quality') ? params.get('quality') === '1' : saved === '1'
+  let quality = params.has('quality') ? params.get('quality') !== '0' : saved !== '0'   // resolution priority by default
   const fullRes = () => Math.min(2, window.devicePixelRatio || 1)
   let lastInput = -1e9, moveScale = 0.5
   if (quality) scale = fullRes()
