@@ -41,5 +41,5 @@ export function walkable(x, z) {
   return z > STREET.z0 + 10 && z < STREET.z1 - 2 && Math.abs(x) < FRONT_X - 0.4
 }
 export const VIEWS = {
-  start: { x: 1.2, z: 590, yaw: -0.0035, pitch: 0.102, hfov: 16.5 },   // framed like the photo (vanishing point a little left of centre)
+  start: { x: 1.2, z: 590, yaw: -0.0035, pitch: 0.104, hfov: 20.5 },   // the photo's framing in the 16:9 stage: the whole cone with sky above it (16.5° at the photo's 1.4:1)
 }
