@@ -619,6 +619,40 @@ export function buildShops() {
       }
     }
   }
+  // the town carrying on up the road beyond the modelled street (to ~2.5 km): low blocks with a
+  // window grid on both sides, a few taller ones, poles and an overhead sign now and then, so
+  // the vanishing point fills with layered, hazy buildings instead of an empty road
+  {
+    const byMat = new Map(), add = (mat, g) => { if (!byMat.has(mat)) byMat.set(mat, []); byMat.get(mat).push(g) }
+    for (const side of [-1, 1]) for (let z = STREET.z0; z > -2500; ) {
+      const w = 7 + rnd() * 9, z1 = z - (rnd() < 0.15 ? 3 + rnd() * 6 : 0), z0 = z1 - w
+      z = z0
+      const H = (rnd() < 0.7 ? 2 : rnd() < 0.7 ? 3 : 5) * 3 + 1 + rnd(), D = 10 + rnd() * 6
+      const x0 = side * (FRONT_X + rnd() * 2.5), y0 = streetY((z0 + z1) / 2) + 0.15
+      const g = new THREE.BoxGeometry(D, H + 1, w)
+      g.translate(x0 + side * D / 2, y0 + (H - 1) / 2, (z0 + z1) / 2); uvMetres(g)
+      const wallC = pick(wallColors)
+      add(cached('fw' + wallC, () => paint(new THREE.Color(wallC).multiplyScalar(0.9).getHex(), { rough: 0.85, name: 'farWall' })), g)   // plain paint: not split for per-vertex light
+      // its front: the window-grid facade, then a dark shopfront band and a pale fascia
+      const fi = Math.floor(rnd() * 6), fx = x0 - side * 0.03, yb = y0 + 3.4, yt = y0 + H - 0.3
+      const pts = side < 0 ? [[fx, yb, z1], [fx, yb, z0], [fx, yt, z0], [fx, yt, z1]] : [[fx, yb, z0], [fx, yb, z1], [fx, yt, z1], [fx, yt, z0]]
+      add(cached('fa' + fi + wallC, () => {
+        const m = new THREE.MeshStandardMaterial({ map: facades[fi], color: wallC, roughness: 0.85, name: 'facade' })
+        m.userData.weather = { streaks: 0.6, grime: 0.4 }
+        return m
+      }), quad(...pts, [0, 0, w / 8, 0, w / 8, (yt - yb) / 6, 0, (yt - yb) / 6]))
+      const sh = new THREE.BoxGeometry(0.2, 2.6, w - 0.4); sh.translate(x0 - side * 0.1, y0 + 1.3, (z0 + z1) / 2)
+      add(cached('farFront', () => paint(0x2e2a26, { rough: 0.6, name: 'farFront' })), sh)
+      const fa = new THREE.BoxGeometry(0.25, 0.6, w - 0.6); fa.translate(x0 - side * 0.12, y0 + 2.95, (z0 + z1) / 2)
+      add(cached('farFascia' + (fi % 3), () => paint([0xe8e2d4, 0x6a3a30, 0x3e4a5e][fi % 3], { rough: 0.6, name: 'farFascia' })), fa)
+    }
+    for (const [mat, gs] of byMat) {
+      const mesh = new THREE.Mesh(mergeGeometries(gs), mat)
+      // the tiled window facades far up the road: lit as distant (no split into small triangles)
+      if (mat.name === 'facade') mesh.userData.distant = true
+      group.add(mesh)
+    }
+  }
   // buildings along the cross streets, seen down the gaps: plain blocks with a facade
   for (const c of CROSS) for (const s of [-1, 1]) for (const zs of [1, -1]) {
     let x = FRONT_X + 0.5

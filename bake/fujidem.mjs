@@ -138,7 +138,7 @@ function colour(x, z, texel) {
   // fine relief that the mesh cannot carry, without a sun direction (the sun differs by day and
   // at dusk): ridges and rims a little lighter, gullies and hollows darker
   const rel = curv(x, z, d) - curv(x, z, 50)
-  const detail = Math.min(1.3, Math.max(0.7, 1 - rel * 4))
+  const detail = Math.min(1.35, Math.max(0.6, 1 - rel * 7))
   // winter snow (photo): solid over the top cone, then in long radial streaks down the gullies
   // (where it drifts and lies deeper) while the ribs between show dark rock and scrub; thin on
   // the steepest faces. Gullies at two scales: the big barrancas and the small runnels.
@@ -175,7 +175,7 @@ function colour(x, z, texel) {
   const cinder = vn(x / 300, z / 300, 9)
   // mid slopes slate grey with a little red cinder; scrub rust-brown lower down; forest dark at the foot (photo)
   const scrub = clamp01((2500 - abs) / 500) * clamp01((abs - 1500) / 300)
-  const rock = [0.13 + 0.03 * cinder + 0.08 * scrub, 0.125 + 0.01 * cinder + 0.025 * scrub, 0.135 - 0.025 * scrub], forest = [0.07, 0.08, 0.065]   // red-brown cinder (photo)   // leafless larch and dark firs in winter: brown-grey
+  const rock = [0.13 + 0.03 * cinder + 0.13 * scrub, 0.125 + 0.01 * cinder + 0.04 * scrub, 0.135 - 0.04 * scrub], forest = [0.07, 0.08, 0.065]   // red-brown cinder (photo)   // leafless larch and dark firs in winter: brown-grey
   const base = rock.map((v, k) => v + (forest[k] - v) * tree)
   // 15-20 km of air over the dark forest and rock: a soft grey-blue with a little violet
   // (photo), the autumn larch and scrub showing rust-brown through it low down; the snow

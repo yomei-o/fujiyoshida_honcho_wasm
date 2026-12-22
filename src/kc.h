@@ -148,6 +148,7 @@ struct Light {
   float hazeDensity=.000008f,mistDensity=.000002f,mistHeight=40,seaLevel=0;
   Vec3 distantTint{.62f,.72f,1.3f};
   Vec3 hazeTint{.72f,.8f,1.12f};   // dusk: the air in front of Fuji's shaded foot reads blue-violet, not the peach of the horizon   // far slopes in shade: grey-blue at dusk (photo)
+  float distantDesat=0;   // 0..1: the far mountain's shade light toward grey (midday: muted blue-grey shadow sides)
   float giDesat=0;   // 0..1: pull the shade light toward grey (midday: the bounce off sunlit ground the probes miss)
   float distantSun=3.4f;
   Vec3 distantSunDir{0,0,0};   // if set: the light on the far mountain (midday: the photo's low morning sun from the south-east)

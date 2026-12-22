@@ -147,7 +147,7 @@ void beginScene(Scene& s,int nMovers) {
     s.light.day=true;s.light.giStrength=.22f;s.light.giDesat=.8f;s.light.giTint={1.06f,.98f,.86f};   // deep shade under the arcades (photo)
     s.light.glowHi=0;   // no dusk glow band: the whole mountain in sun
     s.light.distantSunDir=normalize(Vec3(-.72f,.48f,-.5f));   // its east faces lit, the west faces in blue shade (photo)
-    s.light.distantTint={.38f,.34f,.3f};s.light.distantSun=.36f;   // lit faces bright, lee faces blue (photo)   // Fuji a little darker than the sky behind it (photo)
+    s.light.distantTint={.4f,.42f,.48f};s.light.distantDesat=.75f;s.light.distantSun=.36f;   // lit faces bright, lee faces blue (photo)   // Fuji a little darker than the sky behind it (photo)
     s.light.hazeTint={.78f,.86f,1.05f};s.light.hazeDensity=.0000015f;   // winter air: Fuji's lower slopes blue-grey (photo)
   }
   s.movers.assign(std::max(0,nMovers),Mover());
@@ -446,7 +446,10 @@ void addMesh(Scene& s,int material,int mover,uint32_t flags,size_t nv,size_t ni,
       if(dbl)rad=(rad+irr(nn*-1))*.5f;   // leaves and cloth: light from both faces
       if(L.giDesat>0&&!distant){float y=.2126f*rad.x+.7152f*rad.y+.0722f*rad.z;rad=mixv(rad,{y,y,y},L.giDesat);}
       rad=rad*L.giStrength;if(!distant)rad={rad.x*L.giTint.x,rad.y*L.giTint.y,rad.z*L.giTint.z};
-      else rad={rad.x*L.distantTint.x,rad.y*L.distantTint.y,rad.z*L.distantTint.z};   // far slopes in shade (Light::distantTint)
+      else{
+        if(L.distantDesat>0){float y=.2126f*rad.x+.7152f*rad.y+.0722f*rad.z;rad=mixv(rad,{y,y,y},L.distantDesat);}
+        rad={rad.x*L.distantTint.x,rad.y*L.distantTint.y,rad.z*L.distantTint.z};
+      }   // far slopes in shade (Light::distantTint)
       float gloss=1-mat.rough*.75f;
       amb=diffuse*rad+f0*rad*gloss;
       Vec3 sdir=distant&&(L.distantSunDir.x!=0||L.distantSunDir.y!=0)?L.distantSunDir:L.sunDir;
