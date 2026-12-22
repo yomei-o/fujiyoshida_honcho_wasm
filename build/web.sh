@@ -5,5 +5,6 @@ set -e
 . "$(dirname "$0")/lowpri.sh"
 cd "$(dirname "$0")/.."
 (cd bake && [ -d node_modules ] || npm ci)
-(cd bake && node sky.mjs && node assets.mjs && node web.mjs)
+# the dusk sky: sun low in the west (scene/world.js SUN_DIR), graded (EVE)
+(cd bake && SUN=0.97,0.06,0.12 EVE=1 node sky.mjs && node assets.mjs && node web.mjs)
 sh build/wasm.sh

@@ -218,8 +218,11 @@ if (ATMOS) {
       const te = Math.min(1, Math.pow(Math.max(y, 0) / 0.45, 0.8))   // the glow reaches ~25 degrees up
       // three stops (orange at the horizon, warm yellow, pale cyan-blue overhead): a straight
       // blend of orange and blue goes grey in between
-      const hor = [1.0, 0.45 + 0.03 * toward, 0.12 - 0.03 * toward], mid = [1.0, 0.74, 0.34], top = [0.5, 0.72, 1.0]
+      // toward the sun the glow is orange and yellow; across from it (south, behind Fuji)
+      // it fades to peach low down and a soft lavender under the blue, as on a clear winter evening
       const lerp3 = (a, b, s) => a.map((v, k) => v + (b[k] - v) * s)
+      const tw = Math.pow(toward, 1.5)
+      const hor = lerp3([1.0, 0.6, 0.42], [1.0, 0.47, 0.1], tw), mid = lerp3([0.9, 0.74, 0.78], [1.0, 0.74, 0.34], tw), top = [0.46, 0.66, 1.0]
       let g = te < 0.45 ? lerp3(hor, mid, te / 0.45) : lerp3(mid, top, (te - 0.45) / 0.55)
       const cl = 0
       const cc = [1.0, 0.36 + 0.2 * t, 0.12 + 0.4 * t]
