@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { buildStreet } from '../scene/street.js'
 import { buildShops } from '../scene/shops.js'
 import { buildLamps } from '../scene/lamps.js'
+import { buildClutter } from '../scene/clutter.js'
 import { buildFuji } from '../scene/fuji.js'
 import { buildCars } from '../scene/cars.js'
 
@@ -54,6 +55,8 @@ export async function buildWorld(step = () => {}) {
   await step('shops')
   world.add(buildLamps())
   await step('lamps')
+  world.add(buildClutter())
+  await step('clutter')
   world.add(buildFuji())
   await step('fuji')
   const cars = buildCars(world, REST_T)
