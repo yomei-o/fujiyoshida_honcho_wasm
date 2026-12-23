@@ -279,7 +279,7 @@ export function buildLamps() {
     banner: new THREE.MeshStandardMaterial({ map: bannerTexture(), emissive: 0xffffff, emissiveMap: bannerTexture(), emissiveIntensity: 0.9, roughness: 0.8, name: 'banner' }),
     signBox: paint(0x3a332c, { rough: 0.5, metal: 0.3, name: 'signBox' }),
     flowers: new THREE.MeshStandardMaterial({ color: 0xd88fb8, roughness: 0.9, name: 'poleFlowers' }),
-    concrete: paint(0x7e807e, { rough: 0.85, name: 'polConcrete', weather: { grime: 0.5, streaks: 0.4 } }), steel: paint(0x8c9092, { rough: 0.7, metal: 0.3, name: 'poleSteel', weather: { rust: 0.25, grime: 0.3 } }),
+    concrete: paint(0x6c6d6a, { rough: 0.85, name: 'polConcrete', weather: { grime: 0.5, streaks: 0.4 } }), steel: paint(0x8c9092, { rough: 0.7, metal: 0.3, name: 'poleSteel', weather: { rust: 0.25, grime: 0.3 } }),
     poleAds: [['#f6f2e6', '#1a3a7a', '内科医院', 'この先100m'], ['#f3d23a', '#1a1a1a', '学習塾', '200m先'], ['#f6f2e6', '#a01a1a', '歯科', '左折50m'],
       ['#f6f2e6', '#1a5a2a', '不動産', '駅前通り'], ['#2a4a8a', '#ffffff', '整骨院', 'すぐそこ'], ['#f3d23a', '#a01a1a', '葬祭', '300m先']]
       .map(([bg, fg, n, sub]) => new THREE.MeshStandardMaterial({ map: poleAdTexture(bg, fg, n, sub), roughness: 0.4, name: 'poleAd' })),
@@ -310,8 +310,9 @@ export function buildLamps() {
       if (inCross(z, 1.5)) z -= 14
       const x = side * (ROAD_HALF + 0.2)
       const tops = utilityPole(group, x, z, m, 10.5 + rnd() * 2)
-      // spans pole to pole: power lines nearly taut, telecom bundles a little slacker
-      if (prev) prev.forEach((a, k) => group.add(sagWire(a, tops[k], (k < 6 ? 0.12 : 0.22) + rnd() * 0.12, k < 6 ? 0.006 : k % 3 === 0 ? 0.022 : 0.01, m.cable)))
+      // spans pole to pole (photo: every line hangs in a visible curve, the thick telecom bundles
+      // deepest, ~0.5-1 m over 30 m)
+      if (prev) prev.forEach((a, k) => group.add(sagWire(a, tops[k], (k < 6 ? 0.32 : 0.55) + rnd() * 0.35, k < 6 ? 0.006 : k % 3 === 0 ? 0.022 : 0.01, m.cable)))
       // service drops to the buildings on both sides of the pole, every few metres
       for (let k = 0, n = 4 + Math.floor(rnd() * 4); k < n; k++) {
         const a = tops[6 + Math.floor(rnd() * 9)], zz = z + (rnd() - 0.5) * 22, far = rnd() < 0.3
@@ -321,7 +322,7 @@ export function buildLamps() {
       // lines across the street, at slants, sagging (photo: a tangle overhead)
       for (let k = 0, n = rnd() < 0.8 ? 1 + Math.floor(rnd() * 3) : 0; k < n; k++) {
         const a = tops[Math.floor(rnd() * tops.length)], zz = z - 3 - rnd() * 25
-        group.add(sagWire(a, [-side * (ROAD_HALF + 0.2), streetY(zz) + 6 + rnd() * 4, zz], 0.2 + rnd() * 0.3, k ? 0.006 : 0.012, m.cable))
+        group.add(sagWire(a, [-side * (ROAD_HALF + 0.2), streetY(zz) + 6 + rnd() * 4, zz], 0.45 + rnd() * 0.5, k ? 0.006 : 0.012, m.cable))
       }
       prev = tops
     }
