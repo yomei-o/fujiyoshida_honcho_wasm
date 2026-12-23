@@ -196,7 +196,7 @@ if (ATMOS) {
     const fade = sstep(0.02, 0.12, y) * sstep(0.08, 0.35, near)
     const d = Math.min(1.8, Math.max(0.6, lp / Math.max(1e-6, lowAt(x, y, z))))
     // midday: only the brighter clouds, as thin white streaks over a clear blue sky
-    const cloud = process.env.EVE ? 1 : DAY ? Math.max(1, Math.pow(d, (DAY ? 1.1 : 1.5) * fade)) : Math.pow(d, 0.85 * fade)
+    const cloud = process.env.EVE ? 1 : DAY ? process.env.CLOUDS === '0' ? 1 : Math.max(1, Math.pow(d, (DAY ? 1.1 : 1.5) * fade)) : Math.pow(d, 0.85 * fade)
     // Cloud light: warm toward the sun.
     const warm = Math.max(0, cloud - 1) * (1 - sstep(0.2, 1.2, near))
     c = c.map((v, k) => v * cloud * (1 + warm * [0.35, 0.1, -0.15][k]))
