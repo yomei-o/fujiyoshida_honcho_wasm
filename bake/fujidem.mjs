@@ -147,7 +147,9 @@ function colour(x, z, texel) {
   // fine relief that the mesh cannot carry, without a sun direction (the sun differs by day and
   // at dusk): ridges and rims a little lighter, gullies and hollows darker
   const rel = curvC(x, z, d) - curvC(x, z, 50)
-  const detail = Math.min(1.35, Math.max(0.6, 1 - rel * 7))
+  // (calmer low down: the photo's lower mountain reads smooth through 15 km of air)
+  const calm = clamp01((2900 - abs) / 700)
+  const detail = Math.min(1.35, Math.max(0.6, 1 - rel * 7 * (1 - 0.6 * calm)))
   // winter snow (photo): solid over the top cone, then in long radial streaks down the gullies
   // (where it drifts and lies deeper) while the ribs between show dark rock and scrub; thin on
   // the steepest faces. Gullies at two scales: the big barrancas and the small runnels.
@@ -167,10 +169,10 @@ function colour(x, z, texel) {
   // how far each streak runs depends on its bearing round the summit (wind-loaded gullies run
   // far, others stop short): noise in the angle, two scales, so neighbours differ
   const ang = Math.atan2(x - sx, z - sz)
-  const reach = 120 + 520 * Math.pow(vn(ang * 9 + 3, 0.5, 29), 1.6) + 220 * vn(ang * 31, 1.5, 31) * hold
+  const reach = 90 + 400 * Math.pow(vn(ang * 9 + 3, 0.5, 29), 1.6) + 220 * vn(ang * 31, 1.5, 31) * hold
   const line = 3200 + (n - 0.5) * 240 - Math.pow(gully, 1.8) * reach
   let snow = clamp01((abs - line) / (texel < 4 ? 45 : 110))   // crisp edges where the texture is fine
-  if (runnel > 0) snow = Math.max(snow, runnel * clamp01((abs - line + 650) / 250) * 0.85)
+  if (runnel > 0) snow = Math.max(snow, runnel * clamp01((abs - line + 650) / 250) * clamp01((abs - 2650) / 300) * 0.85)
   // partial cover low down: thin snow with the dark ground showing through
   const thin = clamp01((3150 - abs) / 600)
   // (in streaks down the fall line, as the snow lies in the small runnels: noise fine across the
@@ -190,16 +192,18 @@ function colour(x, z, texel) {
   const scrub = clamp01((2500 - abs) / 500) * clamp01((abs - 1500) / 300)
   // (photo, morning: the bare slopes a warm mauve-brown in the sun, not slate)
   const rock = [0.15 + 0.04 * cinder + 0.12 * scrub, 0.115 + 0.01 * cinder + 0.03 * scrub, 0.11 - 0.03 * scrub], forest = [0.07, 0.08, 0.065]   // red-brown cinder (photo)   // leafless larch and dark firs in winter: brown-grey
-  const base = rock.map((v, k) => v + (forest[k] - v) * tree)
+  // below ~2,900 m the bare slopes go a quieter grey (photo: the warm colour is on the upper cone)
+  const rockC = rock.map((v, k) => v + ([0.125, 0.12, 0.13][k] - v) * calm * 0.7)
+  const base = rockC.map((v, k) => v + (forest[k] - v) * tree)
   // 15-20 km of air over the dark forest and rock: a soft grey-blue with a little violet
   // (photo), the autumn larch and scrub showing rust-brown through it low down; the snow
   // keeps its white with blue shadows
   const far = clamp01((-z - 4000) / 9000)
   const autumn = clamp01((1900 - abs) / 500) * (0.5 + 0.5 * vn(x / 400, z / 400, 7))
   const air = [0.27 + 0.1 * autumn, 0.29 + 0.02 * autumn, 0.4 - 0.04 * autumn]
-  const ground = base.map((v, k) => v + (air[k] - v) * far * 0.25)   // the rest of the air is the renderer's haze
+  const ground = base.map((v, k) => v + (air[k] - v) * far * (0.25 + 0.2 * calm))   // the rest of the air is the renderer's haze
   const tr = trail(x, z, abs, texel) * 0.8
-  const out = ground.map((v, k) => (v + ([0.9, 0.91, 0.95][k] - v) * snow) * detail)
+  const out = ground.map((v, k) => (v + ([0.93, 0.94, 0.97][k] - v) * snow) * (snow > 0.6 ? 1 + (detail - 1) * 0.6 : detail))
   // the track: pale cinder on bare ground, a darker trodden line through the snow
   return out.map((v, k) => v + (snow > 0.5 ? (v * 0.72 - v) : ([0.42, 0.36, 0.33][k] - v)) * tr)
 }
