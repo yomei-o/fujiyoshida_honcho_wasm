@@ -144,7 +144,7 @@ void beginScene(Scene& s,int nMovers) {
   if(s.light.sunRadiance.x==0)setupLight(s.light);
   if(s.sky.hasSun){s.light.sunDir=s.sky.sunDir;s.light.sunRadiance=s.sky.sunRadiance;}
   if(s.light.sunDir.y>.3f){   // midday: the shade is lit by a blue sky already, no extra grade
-    s.light.day=true;s.light.giStrength=.22f;s.light.giDesat=.8f;s.light.giTint={1.06f,.98f,.86f};   // deep shade under the arcades (photo)
+    s.light.day=true;s.light.giStrength=.3f;s.light.giDesat=.8f;s.light.giTint={1.1f,.98f,.82f};   // deep shade under the arcades (photo)
     s.light.glowHi=0;   // no dusk glow band: the whole mountain in sun
     s.light.distantSunDir=normalize(Vec3(-.85f,.45f,-.3f));   // its east faces lit, the west faces in blue shade (photo)
     s.light.distantTint={.3f,.33f,.43f};s.light.distantDesat=.75f;s.light.distantSun=.7f;   // lit faces bright, lee faces blue (photo)   // Fuji a little darker than the sky behind it (photo)
