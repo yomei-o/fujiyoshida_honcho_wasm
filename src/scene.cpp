@@ -178,7 +178,7 @@ int addMaterial(Scene& s,const float f[10],const int maps[3],uint32_t flags,cons
     // by day the lamps, lanterns and lit windows are off; shop interiors and drinks machines
     // still glow a little behind their glass; signals stay on
     const std::string& n=m.name;
-    float k=n=="lampGlow"||n=="globeLantern"||n=="chochin"||n=="facade"||n=="banner"||n=="andon"?0.f
+    float k=n=="lampGlow"||n=="globeLantern"||n=="chochin"||n=="facade"||n=="sideWall"||n=="banner"||n=="andon"?0.f
       :n=="shopfront"?.12f:n=="vendingFace"||n=="litSign"?.4f:1.f;
     m.emissive=m.emissive*k;
     if(n=="lightPool")m.color=Vec3(0,0,0);

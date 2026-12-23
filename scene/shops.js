@@ -254,6 +254,97 @@ function stripeTexture(a, b) {
   return t
 }
 
+// A second random stream for the detail added later (end walls, wall equipment), so adding it
+// does not reshuffle the street laid out with rnd() above.
+let seed2 = 1234567
+const pick2 = a => a[Math.floor(rnd2() * a.length)]
+const rnd2 = () => ((seed2 = (seed2 * 48271) % 2147483647) - 1) / 2147483646
+// End walls (the sides of the boxes, seen down the street wherever a building stands taller
+// than its neighbour): 16 m deep x 6 m (two floors) per tile, 64 px/m, u from the street front.
+// Photo: these are not blank. A tiled side with a column of windows near the front, plain
+// mortar with a few small frosted windows (bath, stairs) and vent hoods, corrugated sheet
+// cladding with rust runs, horizontal siding. 0 and 3 are white (the wall colour tints them).
+const sideLit = []
+function sideTextures() {
+  const out = []
+  const W = 1024, Hh = 384, m = 64
+  for (let d = 0; d < 4; d++) {
+    const wins = []   // [x, y, w, h] px
+    // window layout: each floor (192 px) gets windows at a few positions along the depth;
+    // the front column (1-3 m back) is the most common (stairs, front rooms)
+    for (let f = 0; f < 2; f++) {
+      const fy = f * 192
+      const cols = d === 2 ? [2.2, 6 + rnd2() * 2, 10.5 + rnd2() * 3] : d === 1 ? [1.2, 2.6, 5, 7.5, 9.8, 12.6] : [1.3, 3.9 + rnd2(), 6.6 + rnd2(), 9.3 + rnd2(), 12.2 + rnd2() * 2]
+      for (const cx of cols) {
+        if (d !== 1 && cx > 3 && rnd2() < 0.25) continue
+        const small = cx > 4 && d !== 1 && rnd2() < 0.5
+        const ww = (small ? 0.6 : 0.9 + rnd2() * 0.5) * m, wh = (small ? 0.75 : 1.1) * m
+        wins.push([cx * m, fy + (small ? 0.5 : 0.75) * m, ww, wh, small])
+      }
+    }
+    const t = canvasTexture(W, Hh, (c, w, h) => {
+      if (d === 0) {          // mortar, painted
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h)
+        for (let i = 0; i < 70; i++) {
+          const r = 40 + rnd2() * 120, x0 = rnd2() * w, y0 = rnd2() * h, light = rnd2() < 0.5
+          const g = c.createRadialGradient(x0, y0, 0, x0, y0, r)
+          g.addColorStop(0, light ? 'rgba(255,255,250,.12)' : 'rgba(70,60,50,.10)'); g.addColorStop(1, 'rgba(0,0,0,0)')
+          c.fillStyle = g; c.fillRect(x0 - r, y0 - r, 2 * r, 2 * r)
+        }
+        c.fillStyle = 'rgba(0,0,0,.10)'; c.fillRect(0, 190, w, 3)   // floor line (cracked render)
+      } else if (d === 1) {   // small square tiles, beige-white
+        c.fillStyle = '#d8d2c4'; c.fillRect(0, 0, w, h)
+        for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) { const v = 214 + rnd2() * 22; c.fillStyle = `rgb(${v | 0},${v - 6 | 0},${v - 18 | 0})`; c.fillRect(x, y, 7, 7) }
+      } else if (d === 2) {   // corrugated sheet, silver-grey, rust
+        for (let x = 0; x < w; x += 8) { const g = c.createLinearGradient(x, 0, x + 8, 0); g.addColorStop(0, '#80888a'); g.addColorStop(0.5, '#aab1b2'); g.addColorStop(1, '#80888a'); c.fillStyle = g; c.fillRect(x, 0, 8, h) }
+        for (let y = 0; y < h; y += 120) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, y, w, 2) }   // sheet laps
+        for (let i = 0; i < 120; i++) { c.fillStyle = `rgba(120,70,40,${rnd2() * 0.3})`; c.fillRect(rnd2() * w, rnd2() * h, 3 + rnd2() * 4, 20 + rnd2() * 60) }
+      } else {                // horizontal siding, cream (tinted)
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h)
+        for (let y = 0; y < h; y += 12) { c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(0, y, w, 2); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(0, y + 2, w, 1) }
+        for (let x = 0; x < w; x += 230) { c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(x, 0, 3, h) }
+      }
+      for (const [x, y, ww, wh, small] of wins) {
+        // rain stain under the sill, frame, glass (frosted on the small ones), sash, sill
+        const st = c.createLinearGradient(0, y + wh, 0, y + wh + 70)
+        st.addColorStop(0, 'rgba(60,55,50,.25)'); st.addColorStop(1, 'rgba(60,55,50,0)')
+        c.fillStyle = st; c.fillRect(x - 4, y + wh, ww + 8, 70)
+        c.fillStyle = '#b8bcbd'; c.fillRect(x - 4, y - 4, ww + 8, wh + 8)
+        const g = c.createLinearGradient(0, y, 0, y + wh)
+        if (small) { g.addColorStop(0, '#a8b0b4'); g.addColorStop(1, '#8a9296') } else { g.addColorStop(0, '#2b3440'); g.addColorStop(1, '#4b5560') }
+        c.fillStyle = g; c.fillRect(x, y, ww, wh)
+        if (!small && rnd2() < 0.6) { c.fillStyle = 'rgba(225,220,205,.85)'; c.fillRect(x + 3, y + 3, ww * (0.3 + rnd2() * 0.3), wh - 6) }
+        c.fillStyle = '#c8c8c8'; c.fillRect(x + ww / 2 - 2, y, 4, wh)
+        if (small) { c.fillStyle = '#9a9a96'; c.fillRect(x - 2, y - 14, ww + 4, 10) }      // little hood
+        c.fillStyle = '#7a7a78'; c.fillRect(x - 6, y + wh + 3, ww + 12, 5)
+        // a grille on some of the small ones (bathroom)
+        if (small && rnd2() < 0.5) { c.fillStyle = 'rgba(70,70,70,.8)'; for (let k = 4; k < ww; k += 8) c.fillRect(x + k, y, 2, wh) }
+      }
+      // vent hoods (kitchen, bath): small grey squares with a dark slot
+      for (let i = 0; i < 3; i++) {
+        const x = (3.5 + rnd2() * 11) * m, y = (rnd2() < 0.5 ? 0 : 192) + 30 + rnd2() * 40
+        c.fillStyle = '#9c9c98'; c.fillRect(x, y, 16, 16); c.fillStyle = '#3a3a38'; c.fillRect(x + 3, y + 11, 10, 3)
+      }
+      // weathering: streaks from the top, grime at the foot
+      for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(60,50,40,${0.03 + rnd2() * 0.06})`; c.fillRect(rnd2() * w, rnd2() * h * 0.5, 2 + rnd2() * 4, 40 + rnd2() * 150) }
+    })
+    t.wrapS = t.wrapT = THREE.RepeatWrapping
+    out.push(t)
+    const e = canvasTexture(W / 2, Hh / 2, (c, w, h) => {
+      c.fillStyle = '#000'; c.fillRect(0, 0, w, h)
+      for (const [x, y, ww, wh, small] of wins) {
+        if (rnd2() < 0.5) continue
+        c.fillStyle = small ? '#c8d0d0' : (rnd2() < 0.85 ? '#ffbe70' : '#d8e4f0')
+        c.fillRect(x / 2, y / 2, ww / 2, wh / 2)
+        c.fillStyle = '#000'; c.fillRect(x / 2 + ww / 4 - 1, y / 2, 2, wh / 2)
+      }
+    })
+    e.wrapS = e.wrapT = THREE.RepeatWrapping
+    sideLit.push(e)
+  }
+  return out
+}
+
 function quad(a, b, c, d, uv) {   // a b c d counter-clockwise seen from the front
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...d], 3))
@@ -325,8 +416,79 @@ export function buildShops() {
     g.translate(x, y + 0.07, z)
     group.add(new THREE.Mesh(g, poolMats.get(key)))
   }
+  const sideTex = sideTextures()
+  // both ends of a box from its front xa to its back xb (0.015 m proud), base y0, height H
+  const sideMat = wallC => {
+    const sd = Math.floor(rnd2() * 4), sl = sd !== 2 && rnd2() < 0.55
+    return cached('side' + sd + wallC + (sl ? 'L' : ''), () => {
+      const m = new THREE.MeshStandardMaterial({ map: sideTex[sd], color: sd === 0 || sd === 3 ? wallC : 0xffffff, roughness: 0.85, name: 'sideWall' })
+      if (sl) { m.emissive.set(0xffffff); m.emissiveMap = sideLit[sd]; m.emissiveIntensity = 1.2 }
+      m.userData.weather = { streaks: 0.5, grime: 0.4 }
+      return m
+    })
+  }
+  // equipment on an exposed end wall (face at zFace, outward f = ±1) from height `from` up
+  // (photo: AC units on brackets with their pipe ducts, a downpipe, meters, a painted sign)
+  const wallKit = (xa, xb, zFace, f, y0, from, H) => {
+    if (H - from <= 1.6) return
+    const acM = cached('ac', () => paint(0xd9d9d2, { rough: 0.6, name: 'acUnit', weather: { grime: 0.5, streaks: 0.4 } }))
+    const fanM = cached('acFan', () => paint(0x3a3a38, { rough: 0.7, name: 'acFan' }))
+    const pipeM = cached('pipe', () => paint(0x8f8a80, { rough: 0.5, name: 'downpipe' }))
+    const ductM = cached('duct', () => paint(0xe4e2da, { rough: 0.6, name: 'pipeDuct', weather: { grime: 0.4 } }))
+    const brM = cached('bracket', () => paint(0x5a5a56, { rough: 0.6, metal: 0.5, name: 'bracket', weather: { rust: 0.5 } }))
+    const zf = zFace + f * 0.015, sx = Math.sign(xb - xa), D = Math.abs(xb - xa), at = d => xa + sx * d   // d metres back from the front
+    const parts = []
+    // a downpipe from the roof to the ground near the front corner
+    const dp = new THREE.CylinderGeometry(0.045, 0.045, H, 6); dp.translate(at(0.3), y0 + H / 2, zf + f * 0.06)
+    group.add(new THREE.Mesh(dp, pipeM))
+    // AC outdoor units on wall brackets, a refrigerant duct running from each to the roof
+    for (let k = 0, n = 1 + Math.floor(rnd2() * (H - from > 4 ? 3 : 2)); k < n; k++) {
+      const ay = y0 + from + 0.6 + rnd2() * (H - from - 1.4), ad = 1.2 + rnd2() * (D - 3)
+      const u = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.3), acM); u.position.set(at(ad), ay, zf + f * 0.2); group.add(u)
+      const fan = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12), fanM); fan.position.set(at(ad) - sx * 0.1, ay, zf + f * 0.352); if (f < 0) fan.rotation.y = Math.PI; group.add(fan)
+      const br = new THREE.BoxGeometry(0.9, 0.05, 0.36); br.translate(at(ad), ay - 0.33, zf + f * 0.18); parts.push(br)
+      const dh = y0 + H - ay - 0.2, du = new THREE.BoxGeometry(0.1, dh, 0.08); du.translate(at(ad) + sx * 0.5, ay + dh / 2, zf + f * 0.04)
+      group.add(new THREE.Mesh(du, ductM))
+    }
+    // electricity / gas meters on the lowest exposed floor
+    if (rnd2() < 0.6) {
+      const my = y0 + from + 0.4 + rnd2() * 0.4, md = 0.8 + rnd2() * 1.5
+      for (let k = 0; k < 2; k++) { const mb = new THREE.BoxGeometry(0.22, 0.3, 0.14); mb.translate(at(md + k * 0.3), my, zf + f * 0.07); parts.push(mb) }
+    }
+    if (parts.length) group.add(new THREE.Mesh(mergeGeometries(parts), brM))
+    // a painted signboard on the exposed side now and then (generic trade, fictional)
+    if (rnd2() < 0.3 && H - from > 2.4) {
+      const st = pick2(TRADES)
+      const [bb, bf] = pick2([['#f2efe6', '#1e3a7a'], ['#f2efe6', '#9a1e16'], ['#1d3a6a', '#f4f1e8'], ['#f0ead8', '#1b1b1b']])
+      const smm = cached('ss' + st + bb, () => {
+        const m = new THREE.MeshStandardMaterial({ map: signTexture(st, bb, bf), roughness: 0.6, name: 'sideSign' })
+        m.userData.weather = { streaks: 0.5, grime: 0.3 }
+        return m
+      })
+      const L = Math.min(D - 3, 4.5 + rnd2() * 2), sh = Math.min(1.1, L / 5), sd2 = 1.5, syy = y0 + H - sh - 0.5 - rnd2() * 0.6
+      const sa = Math.min(at(sd2), at(sd2 + L)), sb2 = Math.max(at(sd2), at(sd2 + L)), sz = zf + f * 0.03
+      if (f < 0) group.add(new THREE.Mesh(quad([sb2, syy, sz], [sa, syy, sz], [sa, syy + sh, sz], [sb2, syy + sh, sz]), smm)); else
+      group.add(new THREE.Mesh(quad([sa, syy, sz], [sb2, syy, sz], [sb2, syy + sh, sz], [sa, syy + sh, sz]), smm))
+    }
+  }
+  // a vertical quad from (x,z) point p to q, seen from outside when p is on the left
+  const wallQuad = (p, q, y0, H, sm, uo = 0) => {
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1]), ya = y0 + 0.2, yz = y0 + H, va = 0.2 / 6, vb = H / 6
+    group.add(new THREE.Mesh(quad([p[0], ya, p[1]], [q[0], ya, q[1]], [q[0], yz, q[1]], [p[0], yz, p[1]], [uo / 16, va, (uo + L) / 16, va, (uo + L) / 16, vb, uo / 16, vb]), sm))
+  }
+  const endWalls = (xa, xb, z0, z1, y0, H, wallC, only = 0) => {
+    const sm = sideMat(wallC)
+    const lo = Math.min(xa, xb), hi = Math.max(xa, xb), uo = rnd2() < 0.5 ? 0 : 8
+    const uOf = x => (Math.abs(x - xa) + uo) / 16, ya = y0 + 0.2, yz = y0 + H
+    for (const [zz, f] of [[z1, 1], [z0, -1]]) {
+      if (only && f !== only) continue
+      const a = f > 0 ? lo : hi, b = f > 0 ? hi : lo, ze = zz + f * 0.015
+      const va = (ya - y0) / 6, vb = (yz - y0) / 6
+      group.add(new THREE.Mesh(quad([a, ya, ze], [b, ya, ze], [b, yz, ze], [a, yz, ze], [uOf(a), va, uOf(b), va, uOf(b), vb, uOf(a), vb]), sm))
+    }
+  }
   for (const side of [-1, 1]) {
-    let z = STREET.z1
+    let z = STREET.z1, prevH = 0
     while (z > STREET.z0) {
       const w = 5 + rnd() * 5, gap = rnd() < 0.04 ? 1 + rnd() * 2 : 0   // (photo: an almost unbroken row)
       let z1 = z - gap, z0 = z1 - w
@@ -334,7 +496,7 @@ export function buildShops() {
       const cr = CROSS.find(c => z0 < c.z + c.w / 2 + 0.6 && z1 > c.z - c.w / 2 - 0.6)
       if (cr) {
         const edge = cr.z + cr.w / 2 + 0.6
-        if (z1 - edge < 3) { z = cr.z - cr.w / 2 - 0.6; continue }
+        if (z1 - edge < 3) { z = cr.z - cr.w / 2 - 0.6; prevH = 0; continue }
         z0 = edge
       }
       const zc = (z0 + z1) / 2
@@ -352,9 +514,22 @@ export function buildShops() {
         const bw = new THREE.BoxGeometry(0.15, 1.6, z1 - z0); bw.translate(xb, y0 + 0.8, zc); uvMetres(bw)
         group.add(new THREE.Mesh(bw, wallM))
         // the next row of houses beyond the lot
-        const hb = new THREE.BoxGeometry(8, 6.5 + rnd() * 3, z1 - z0 + 4)
+        const hH = 6.5 + rnd() * 3, hb = new THREE.BoxGeometry(8, hH, z1 - z0 + 4)
         hb.translate(xb + side * 5, y0 + 3.2, zc); uvMetres(hb)
-        group.add(new THREE.Mesh(hb, cached('w' + 0xc8c2b6, () => paint(0xc8c2b6, { rough: 0.85, name: 'wall' }))))
+        const hc = pick2(wallColors)
+        group.add(new THREE.Mesh(hb, cached('w' + hc, () => wallMat(hc))))
+        // (photo: the houses behind a gap are as detailed as the street fronts) windows on the
+        // side facing the street and on both ends
+        const hx = xb + side * 0.98, hy0 = y0 + 3.2 - hH / 2, hy1 = hy0 + hH, hz0 = zc - (z1 - z0 + 4) / 2, hz1 = zc + (z1 - z0 + 4) / 2
+        const hfi = Math.floor(rnd2() * 6), hu = (hz1 - hz0) / 8, hv = (hy1 - hy0 - 0.3) / 6
+        const hm = cached('fa' + hfi + hc, () => {
+          const m = new THREE.MeshStandardMaterial({ map: facades[hfi], color: hc, roughness: 0.85, name: 'facade' })
+          m.userData.weather = { streaks: 0.6, grime: 0.4 }
+          return m
+        })
+        const hp = side < 0 ? [[hx, hy0 + 0.3, hz1], [hx, hy0 + 0.3, hz0], [hx, hy1, hz0], [hx, hy1, hz1]] : [[hx, hy0 + 0.3, hz0], [hx, hy0 + 0.3, hz1], [hx, hy1, hz1], [hx, hy1, hz0]]
+        group.add(new THREE.Mesh(quad(...hp, [0, 0, hu, 0, hu, hv, 0, hv]), hm))
+        endWalls(xb + side, xb + side * 9, hz0, hz1, hy0, hH, hc)
         // posts and a sagging rope (or chain) along the front
         const postM = cached('lotPost', () => paint(0xd8d6cc, { rough: 0.6, name: 'lotPost' }))
         const n = Math.max(2, Math.round((z1 - z0) / 2.5))
@@ -375,6 +550,7 @@ export function buildShops() {
           const wd = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 + rnd() * 0.2, 0), cached('weed', () => paint(0x5a6a3a, { rough: 0.9, name: 'weed' })))
           wd.position.set(xf + side * (0.5 + rnd() * (D - 1)), y0 + 0.05, z0 + rnd() * (z1 - z0)); wd.scale.y = 0.5; group.add(wd)
         }
+        prevH = 0
         continue
       }
       // mostly low two-storey shops with sky above them (photo), a few three, rarely four
@@ -398,11 +574,16 @@ export function buildShops() {
       // body
       // the body sits 0.35 m back from the building line: the shopfront and the facade panel
       // are in front of it
-      const xr = xf + side * 0.35
-      const body = new THREE.BoxGeometry(D - 0.35, H + 1, w)
-      body.translate((xr + xb) / 2, y0 + (H - 1) / 2, zc)
+      // (at street level it steps back to the shopfront, 0.75 m in, which would otherwise sit
+      // hidden inside it)
+      const xr = xf + side * 0.35, xs = xf + side * 0.77, ys = 3.0
+      const body = new THREE.BoxGeometry(D - 0.35, H - ys, w)
+      body.translate((xr + xb) / 2, y0 + (H + ys) / 2, zc)
       uvMetres(body)
-      group.add(new THREE.Mesh(body, wall))
+      const low = new THREE.BoxGeometry(D - 0.77, ys + 1, w)
+      low.translate((xs + xb) / 2, y0 + (ys - 1) / 2, zc)
+      uvMetres(low)
+      group.add(new THREE.Mesh(mergeGeometries([body, low]), wall))
       // upper facade (just proud of the body face)
       const fi = Math.floor(rnd() * facades.length)
       const lit = fi < 6 && rnd() < 0.6
@@ -447,6 +628,14 @@ export function buildShops() {
           const c = new THREE.Color(wallC).multiplyScalar(0.82)
           return paint(c.getHex(), { rough: 0.8, name: 'trim', weather: { streaks: 0.5, grime: 0.5 } })
         })))
+      }
+      // end walls: a cladding with windows over both sides of the box (the part behind the
+      // neighbour is hidden anyway); equipment on the street-facing (+z) side where it stands
+      // above the building in front of it (photo: AC units on brackets, pipes, meters, a sign)
+      {
+        endWalls(xr, xb, z0, z1, y0, H, wallC)
+        wallKit(xr, xb, z1, 1, y0, Math.max(prevH, 3.2), H)
+        prevH = gap ? 0 : H
       }
       // a name board across the upper front (photo: 時計店, 書店 boards over the arcade),
       // generic names; slightly faded, on a thin steel frame
@@ -710,6 +899,14 @@ export function buildShops() {
         ? [[xb, yb, fz], [xa, yb, fz], [xa, yt, fz], [xb, yt, fz]]
         : [[xa, yb, fz], [xb, yb, fz], [xb, yt, fz], [xa, yt, fz]]
       group.add(new THREE.Mesh(quad(...pts, [0, 0, uu, 0, uu, vv, 0, vv]), fm))
+      // the back (away from the side street) and the two ends get the side cladding: the backs
+      // of the near row face up the main street (photo: windows, not a blank wall)
+      endWalls(s * x, s * (x + w), Math.min(zf, zb), Math.max(zf, zb), y0, H, wallC, zs)
+      wallKit(s * x, s * (x + w), zb, zs, y0, 3.2, H)
+      const em = sideMat(wallC), za = zf, zc2 = zb, xe = s * (x - 0.015), xo2 = s * (x + w + 0.015)
+      // near end (toward the main street) and far end, each wound to face outward
+      if (s * zs > 0) { wallQuad([xe, za], [xe, zc2], y0, H, em); wallQuad([xo2, zc2], [xo2, za], y0, H, em) }
+      else { wallQuad([xe, zc2], [xe, za], y0, H, em); wallQuad([xo2, za], [xo2, zc2], y0, H, em) }
       x += w + (rnd() < 0.2 ? 1 + rnd() * 2 : 0)
     }
   }
