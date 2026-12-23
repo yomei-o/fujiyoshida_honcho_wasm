@@ -203,10 +203,11 @@ const TRADES = ['時計 眼鏡', '薬局', '呉服', '洋品店', '菓子舗', '
 // Walls: rendered concrete/mortar with its pores, patches and stains (a Poly Haven scan) tinted
 // to the building's colour, not a flat paint; rain streaks and grime on top
 function wallMat(c) {
-  const m = surface('concrete_wall_008', { tile: 3, weather: { streaks: 0.6, grime: 0.45 }, name: 'wall' })
+  const m = surface('concrete_wall_008', { tile: 3, weather: { streaks: 0.4, grime: 0.28 }, name: 'wall' })
   // (the scan is a khaki concrete: take its tint back out so the wall colour reads true)
   const k = new THREE.Color(c).lerp(new THREE.Color(0xc8c8c8), 0.25)
-  m.color.setRGB(k.r * 1.62, k.g * 1.6, k.b * 2.05)   // and lift it: the photo's walls are light
+  // and lift it: the photo's walls are light cream and pale grey (they read brown and dark here)
+  m.color.setRGB(k.r * 1.75, k.g * 1.9, k.b * 2.85)   // (the scan averages sRGB 141,133,112: linear blue is 0.6 of red)
   return m
 }
 const memo = new Map()
