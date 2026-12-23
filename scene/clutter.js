@@ -183,20 +183,22 @@ function photoProps(group, m) {
   }
   vendingMachine(group, -(FRONT_X - 0.55), 548, -1, m)
   // hanging shop boards on brackets over the pavement, facing up and down the street (photo:
-  // a dark board with pale lettering near the camera on the right)
-  for (const [x, z, y, mat] of [[ROAD_HALF + 0.9, 571, 4.3, m.hang1], [ROAD_HALF + 1.0, 527, 4.0, m.hang2], [-(ROAD_HALF + 1.0), 512, 4.1, m.hang3]]) {
-    const y0 = streetY(z) + 0.15, s = Math.sign(x)
+  // a big dark board with pale lettering over the right-hand arcade, ~55 m ahead, in frame)
+  for (const [x, z, y, mat, k] of [[ROAD_HALF + 0.9, 536, 4.9, m.hang1, 1.35], [ROAD_HALF + 1.0, 497, 4.0, m.hang2, 1], [-(ROAD_HALF + 1.0), 512, 4.1, m.hang3, 1]]) {
+    const y0 = streetY(z) + 0.15, s = Math.sign(x), g = new THREE.Group()
+    g.position.set(x, y0 + y, z); g.scale.setScalar(k); group.add(g)
+    const add = o => { o.position.x -= x; o.position.y -= y0 + y; o.position.z -= z; g.add(o) }
     const arm = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.05, 0.05), m.boardEdge)
-    arm.position.set(x + s * 0.6, y0 + y + 0.55, z); group.add(arm)
+    arm.position.set(x + s * 0.6, y0 + y + 0.55, z); add(arm)
     const b = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.75, 0.06), m.boardEdge)
-    b.position.set(x, y0 + y, z); group.add(b)
+    b.position.set(x, y0 + y, z); add(b)
     for (const dz of [-0.035, 0.035]) {
       const f = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), mat)
-      f.position.set(x, y0 + y, z + dz); f.rotation.y = dz > 0 ? 0 : Math.PI; group.add(f)
+      f.position.set(x, y0 + y, z + dz); f.rotation.y = dz > 0 ? 0 : Math.PI; add(f)
     }
     for (const dx of [-0.35, 0.35]) {
       const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.18, 4), m.boardEdge)
-      ch.position.set(x + dx, y0 + y + 0.46, z); group.add(ch)
+      ch.position.set(x + dx, y0 + y + 0.46, z); add(ch)
     }
   }
   potPlant(group, -(FRONT_X - 0.4), 586, m); potPlant(group, -(FRONT_X - 0.4), 583.5, m); potPlant(group, -(FRONT_X - 0.45), 563, m)

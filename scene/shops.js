@@ -295,7 +295,7 @@ export function buildShops() {
     for (let y = 6; y < h; y += 9) c.fillRect(0, y, w, 1)
   })
   const paperTex = canvasTexture(32, 128, (c, w, h) => {   // the paper by day: white, faint ribs
-    c.fillStyle = '#e4dfd4'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(120,100,70,.18)'
+    c.fillStyle = '#d6d1c6'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(120,100,70,.18)'
     for (let y = 6; y < h; y += 9) c.fillRect(0, y, w, 1)
   })
   const globe = new THREE.MeshStandardMaterial({ map: paperTex, color: 0xffffff, emissive: 0xffffff, emissiveMap: globeTex, emissiveIntensity: 1.15, roughness: 0.7, name: 'globeLantern' })
@@ -377,7 +377,10 @@ export function buildShops() {
         continue
       }
       // mostly low two-storey shops with sky above them (photo), a few three, rarely four
-      const rf = rnd(), floors = rf < 0.14 ? 1 : rf < 0.78 ? 2 : rf < 0.95 ? 3 : 4
+      const rf = rnd()
+      let floors = rf < 0.14 ? 1 : rf < 0.78 ? 2 : rf < 0.95 ? 3 : 4
+      // the right-hand row in the start view stays low (photo: two storeys, sky over them)
+      if (side > 0 && zc > 430 && zc < 600) floors = Math.min(floors, 2)
       const H = floors * 3.0 + 0.8 + rnd() * 0.8
       const D = 11 + rnd() * 4
       const y0 = streetY(zc) + 0.15
@@ -547,8 +550,8 @@ export function buildShops() {
         beam.rotation.x = Math.PI / 2; beam.position.set(xo + side * 0.03, yo - 0.62, (z0 + z1) / 2); group.add(beam)
         // lanterns under the canvas, a little in from the front
         const red = rnd() < 0.1
-        if (rnd() < (red ? 0.45 : 0.38)) for (let lz = z0 + 0.8 + rnd() * 2; lz < z1 - 0.5; lz += 4.5 + rnd() * 5) {
-          const lx = xo - side * 0.45, ly = yo - 0.62
+        if (rnd() < (red ? 0.45 : 0.28)) for (let lz = z0 + 0.8 + rnd() * 2; lz < z1 - 0.5; lz += 4.5 + rnd() * 5) {
+          const lx = xo - side * 0.5, ly = yo - 0.55
           const l = new THREE.Mesh(red ? lanternGeo : globeGeo, red ? lantern : globe); l.position.set(lx, ly, lz); group.add(l)
           pool(lx - side * 0.6, y0, lz, 3.4, 3.4, red ? 0.5 : 0.7)
           for (const dy of red ? [0.21, -0.21] : [0.15]) {
