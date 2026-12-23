@@ -69,15 +69,19 @@ void step(float dt,float t){
   float stride=.68f+.1f*speed;
   w.cycle+=speed*dt*3.14159265f/stride;
   float bob=-std::cos(w.cycle*2);
-  float breath=std::sin(t*1.7f)*.004f+std::sin(t*.37f)*.003f;
+  // The idle breathing sway, scaled down with the field of view: through the telephoto start
+  // (20°) the full sway bobbed the picture by ~15 px at 2x and Fuji's ridges and the wires
+  // shimmered under it; the TAA could never settle. (hfov/70)^2: ~1/12 at the start.
+  float idle=std::min(1.f,(app->hfov/70)*(app->hfov/70));
+  float breath=(std::sin(t*1.7f)*.004f+std::sin(t*.37f)*.003f)*idle;
   float ground=groundHeight(w.px,w.pz);
   float target_eye=ground+EYE+w.weight*(bob*.03f+std::sin(w.cycle*4)*.004f)+breath;
   w.eye=dt>0?damp(w.eye,target_eye,18,dt):target_eye;
-  float sway=w.weight*.035f*std::sin(w.cycle)+.003f*std::sin(t*1.3f);
-  float roll=w.weight*.012f*std::sin(w.cycle)+.002f*std::sin(t*.9f);
+  float sway=w.weight*.035f*std::sin(w.cycle)+.003f*std::sin(t*1.3f)*idle;
+  float roll=w.weight*.012f*std::sin(w.cycle)+.002f*std::sin(t*.9f)*idle;
   Camera& c=app->cam;
   c.pitch=w.pitch+w.weight*(bob*.006f+.003f*std::sin(w.cycle*4))+breath*.4f;
-  c.yaw=w.yaw+w.weight*.006f*std::sin(w.cycle)+.0015f*std::sin(t*.53f);
+  c.yaw=w.yaw+w.weight*.006f*std::sin(w.cycle)+.0015f*std::sin(t*.53f)*idle;
   c.roll=roll;
   c.pos={w.px+cs*sway,w.eye,w.pz-sn*sway};
 }

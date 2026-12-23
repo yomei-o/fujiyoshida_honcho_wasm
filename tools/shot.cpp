@@ -70,7 +70,18 @@ int main(int argc,char** argv) {
     // FRAMES=n: n more frames as the page draws them (TAA jitter, grain), out_0.png .. out_<n-1>.png,
     // to look for flicker between frames.
     int n=atoi(getenv("FRAMES"));std::string base=argv[3];base=base.substr(0,base.rfind('.'));
+    // SWAY=fps: the page's idle breathing sway (src/app.cpp) at that frame rate; SWAYK scales it.
+    const kc::Camera cam0=cam;
+    float fps=getenv("SWAY")?(float)atof(getenv("SWAY")):0,swk=getenv("SWAYK")?(float)atof(getenv("SWAYK")):1;
     for(int k=0;k<n;k++){
+      if(fps>0){
+        float t=10+k/fps;
+        float breath=(std::sin(t*1.7f)*.004f+std::sin(t*.37f)*.003f)*swk;
+        cam=cam0;
+        cam.pitch+=breath*.4f;cam.yaw+=.0015f*std::sin(t*.53f)*swk;cam.roll=.002f*std::sin(t*.9f)*swk;
+        float sw=.003f*std::sin(t*1.3f)*swk;
+        cam.pos.x+=std::cos(cam0.yaw)*sw;cam.pos.z-=std::sin(cam0.yaw)*sw;cam.pos.y+=breath;
+      }
       kc::render(scene,cam,f,12.f);kc::post(scene,f,post,1/30.f,12.f+(frames+k)/30.f);
       std::vector<uint8_t> px((size_t)W*H*3);
       for(size_t i=0;i<(size_t)W*H;i++){px[i*3]=f.rgba[i]&255;px[i*3+1]=(f.rgba[i]>>8)&255;px[i*3+2]=(f.rgba[i]>>16)&255;}
