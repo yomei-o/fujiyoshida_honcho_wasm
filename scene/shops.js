@@ -376,7 +376,8 @@ export function buildShops() {
         }
         continue
       }
-      const rf = rnd(), floors = rf < 0.12 ? 1 : rf < 0.55 ? 2 : rf < 0.85 ? 3 : 4
+      // mostly low two-storey shops with sky above them (photo), a few three, rarely four
+      const rf = rnd(), floors = rf < 0.14 ? 1 : rf < 0.78 ? 2 : rf < 0.95 ? 3 : 4
       const H = floors * 3.0 + 0.8 + rnd() * 0.8
       const D = 11 + rnd() * 4
       const y0 = streetY(zc) + 0.15
