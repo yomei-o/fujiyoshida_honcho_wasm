@@ -295,9 +295,13 @@ inline void vertexAttrs(const DrawCtx& c,const Vtx& v,float q,float* a) {
 void rasterTri(DrawCtx& c,const SV& v0,const SV& v1,const SV& v2) {
   Frame& f=*c.f;
   const int W=f.w;
-  float x0=v0.x,y0=v0.y,x1=v1.x,y1=v1.y,x2=v2.x,y2=v2.y;
-  float area=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);
-  if(std::fabs(area)<1e-8f)return;
+  // Plane set-up in double, anchored inside the screen: a triangle cut by the near plane can
+  // have a vertex tens of thousands of pixels away, and a long thin one (a span of overhead
+  // wire, a kerb) has an area that is a small difference of huge products. In float its depth
+  // plane came out wrong in places and stray pixels of it showed through nearer surfaces.
+  const double x0=v0.x,y0=v0.y,x1=v1.x,y1=v1.y,x2=v2.x,y2=v2.y;
+  const double area=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);
+  if(std::fabs(area)<1e-8)return;
   const SV* s[3]={&v0,&v1,&v2};
   if(s[0]->y>s[1]->y)std::swap(s[0],s[1]);
   if(s[1]->y>s[2]->y)std::swap(s[1],s[2]);
@@ -305,14 +309,21 @@ void rasterTri(DrawCtx& c,const SV& v0,const SV& v1,const SV& v2) {
   int yStart=std::max(c.y0,(int)std::ceil(s[0]->y-.5f));
   int yEnd=std::min(c.y1,(int)std::ceil(s[2]->y-.5f));
   if(yStart>=yEnd)return;
-  float ia=1/area;
-  auto grad=[&](float a0,float a1,float a2,float& dx,float& dy){
-    dx=((a1-a0)*(y2-y0)-(a2-a0)*(y1-y0))*ia;
-    dy=((a2-a0)*(x1-x0)-(a1-a0)*(x2-x0))*ia;
+  const double ia=1/area;
+  // Reference point for the plane equations, near the pixels being drawn. Values are taken at
+  // the start of each row span (in double) and stepped across it, so nothing cancels.
+  const double xr=W*.5,yr=(yStart+yEnd)*.5;
+  auto grad=[&](double a0,double a1,double a2,double& gx,double& gy,double& ar){
+    gx=((a1-a0)*(y2-y0)-(a2-a0)*(y1-y0))*ia;
+    gy=((a2-a0)*(x1-x0)-(a1-a0)*(x2-x0))*ia;
+    ar=a0+gx*(xr-x0)+gy*(yr-y0);
   };
-  float qdx,qdy;grad(v0.q,v1.q,v2.q,qdx,qdy);
-  float adx[NA],ady[NA],a0[NA];
+  double gqx,gqy,qr;grad(v0.q,v1.q,v2.q,gqx,gqy,qr);
+  const float qdx=(float)gqx,qdy=(float)gqy;
+  double gax[NA],gay[NA],gar[NA];
+  float adx[NA],ady[NA],aRow[NA];   // aRow: attributes at the first pixel of this row's span
   bool setup=false;
+  int rowSet=-1;
   const Texture* tex=c.tex;
   const Texture* etex=c.etex;
   float tw=tex?(float)tex->w:0,th=tex?(float)tex->h:0;
@@ -330,25 +341,30 @@ void rasterTri(DrawCtx& c,const SV& v0,const SV& v1,const SV& v2) {
     if(xa>xb)std::swap(xa,xb);
     int xs=std::max(0,(int)std::ceil(xa-.5f)),xe=std::min(W,(int)std::ceil(xb-.5f));
     if(xs>=xe)continue;
-    float qRow=v0.q+qdy*(py-y0)-qdx*x0;
+    const float pxs=xs+.5f;
+    const float qs=(float)(qr+gqx*(pxs-xr)+gqy*(py-yr));
     size_t row=(size_t)y*W;
     uint8_t* dirtyRow=c.tileDirty+(size_t)(y/TILE)*c.tilesW;
     tested+=xe-xs;
     for(int x=xs;x<xe;x++){
       size_t i=row+x;
       float px=x+.5f;
-      float q=qRow+qdx*px;
+      float q=qs+qdx*(px-pxs);
       if(!(q>depth[i]&&q>0))continue;
       shaded++;
       if(!setup){
         float A[3][NA];
         vertexAttrs(c,*v0.v,v0.q,A[0]);vertexAttrs(c,*v1.v,v1.q,A[1]);vertexAttrs(c,*v2.v,v2.q,A[2]);
-        for(int k=0;k<NA;k++){grad(A[0][k],A[1][k],A[2][k],adx[k],ady[k]);a0[k]=A[0][k]-adx[k]*x0-ady[k]*y0;}
+        for(int k=0;k<NA;k++){grad(A[0][k],A[1][k],A[2][k],gax[k],gay[k],gar[k]);adx[k]=(float)gax[k];ady[k]=(float)gay[k];}
         setup=true;
         c.counters[2]++;
       }
+      if(rowSet!=y){
+        for(int k=0;k<NA;k++)aRow[k]=(float)(gar[k]+gax[k]*(pxs-xr)+gay[k]*(py-yr));
+        rowSet=y;
+      }
       float a[NA];
-      for(int k=0;k<NA;k++)a[k]=a0[k]+adx[k]*px+ady[k]*py;
+      for(int k=0;k<NA;k++)a[k]=aRow[k]+adx[k]*(px-pxs);
       float w=1/q;
       float cr,cg,cb,al=1;
       float ar=0,ag=0,ab=0;   // indirect part of cr,cg,cb (for the AO pass)

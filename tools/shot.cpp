@@ -50,6 +50,7 @@ int main(int argc,char** argv) {
   lap("shadows");
   kc::setThreads(getenv("KC_THREADS")?atoi(getenv("KC_THREADS")):1);
   kc::Frame f;f.resize(W,H);
+  if(getenv("KC_NOTAA"))f.taa=false;   // one plain sample per pixel (to look for z-fighting)
   if(getenv("KC_AO"))f.aoStrength=(float)atof(getenv("KC_AO"));
   if(getenv("KC_AOR"))f.aoRadius=(float)atof(getenv("KC_AOR"));
   kc::Post post;
