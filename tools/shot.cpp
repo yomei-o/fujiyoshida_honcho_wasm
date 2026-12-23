@@ -65,6 +65,17 @@ int main(int argc,char** argv) {
   }
   printf("render %.1f ms: %d clusters (%d occluded), %lld vertices, %d triangles, %d set up, %lld px tested, %lld shaded, ev %.2f\n",
     st.ms,st.clusters,st.occluded,st.vertices,st.triangles,st.setup,st.tested,st.pixels,f.ev);
+  if(getenv("FRAMES")){
+    // FRAMES=n: n more frames as the page draws them (TAA jitter, grain), out_0.png .. out_<n-1>.png,
+    // to look for flicker between frames.
+    int n=atoi(getenv("FRAMES"));std::string base=argv[3];base=base.substr(0,base.rfind('.'));
+    for(int k=0;k<n;k++){
+      kc::render(scene,cam,f,12.f);kc::post(scene,f,post,1/30.f,12.f+(frames+k)/30.f);
+      std::vector<uint8_t> px((size_t)W*H*3);
+      for(size_t i=0;i<(size_t)W*H;i++){px[i*3]=f.rgba[i]&255;px[i*3+1]=(f.rgba[i]>>8)&255;px[i*3+2]=(f.rgba[i]>>16)&255;}
+      stbi_write_png((base+"_"+std::to_string(k)+".png").c_str(),W,H,3,px.data(),W*3);
+    }
+  }
   if(getenv("KC_AODEBUG"))for(size_t i=0;i<(size_t)W*H;i++){uint32_t g=(uint32_t)(f.ao[i]*255);f.rgba[i]=g|g<<8|g<<16;}
   std::vector<uint8_t> px((size_t)W*H*3);
   for(size_t i=0;i<(size_t)W*H;i++){px[i*3]=f.rgba[i]&255;px[i*3+1]=(f.rgba[i]>>8)&255;px[i*3+2]=(f.rgba[i]>>16)&255;}

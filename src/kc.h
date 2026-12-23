@@ -225,7 +225,8 @@ struct Frame {
   // reprojected through the depth.
   bool taa=true;
   std::vector<float> history,scratch,histW;
-  std::vector<uint8_t> dyn,histDyn;            // pixel shows a moving part
+  std::vector<uint8_t> dyn,histDyn;            // bit 0: pixel shows a moving part; bit 1: under its moving shadow
+  std::vector<uint8_t> histN;                  // frames averaged into the history (standing still)
   struct View { Vec3 pos,right,up,back; float fx=1,fy=1,jx=0,jy=0; bool valid=false; } cur,prev;
   unsigned frameNo=0;
   // Post state.

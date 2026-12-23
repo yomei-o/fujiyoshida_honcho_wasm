@@ -249,6 +249,9 @@ struct DrawCtx {
 
 inline Vec3 worldOf(const Mover* m,const Vtx& v){return m?m->apply(v.x,v.y,v.z):Vec3(v.x,v.y,v.z);}
 
+// Set when a car's moving shadow (Shadow::dyn) darkened the last lookup: the TAA must not keep
+// such a pixel's history as if nothing had changed there.
+static thread_local bool g_dynShadowHit=false;
 inline float shadowTap(const Shadow& s,float lx,float ly,float z) {
   float fx=lx-.5f,fy=ly-.5f;
   int x0=(int)std::floor(fx),y0=(int)std::floor(fy);
@@ -260,6 +263,7 @@ inline float shadowTap(const Shadow& s,float lx,float ly,float z) {
   if(!s.dyn.empty()&&x0+1>=s.dx0&&x0<s.dx1&&y0+1>=s.dy0&&y0<s.dy1){
     const float* e=&s.dyn[i];
     l00=z<=std::min(d[0],e[0]);l10=z<=std::min(d[1],e[1]);l01=z<=std::min(d[s.w],e[s.w]);l11=z<=std::min(d[s.w+1],e[s.w+1]);
+    if(z>e[0]||z>e[1]||z>e[s.w]||z>e[s.w+1])g_dynShadowHit=true;
   }else{l00=z<=d[0];l10=z<=d[1];l01=z<=d[s.w];l11=z<=d[s.w+1];}
   return (l00*(1-ax)+l10*ax)*(1-ay)+(l01*(1-ax)+l11*ax)*ay;
 }
@@ -374,6 +378,7 @@ void rasterTri(DrawCtx& c,const SV& v0,const SV& v1,const SV& v2) {
         }
         if(c.basic){cr=r*a[A_AR]*w;cg=g*a[A_AG]*w;cb=b*a[A_AB]*w;}
         else{
+          g_dynShadowHit=false;
           float sh=c.useShadow&&!g_noshadow?shadowAt(*c.shadow,a[A_LX]*w,a[A_LY]*w,a[A_LZ]*w,w*c.shadowPerDepth):1;
           ar=r*a[A_AR]*w;ag=g*a[A_AG]*w;ab=b*a[A_AB]*w;
           cr=ar+r*a[A_DR]*sh*w;
@@ -432,12 +437,12 @@ void rasterTri(DrawCtx& c,const SV& v0,const SV& v1,const SV& v2) {
         if(c.additive){o[0]+=cr*op;o[1]+=cg*op;o[2]+=cb*op;}
         else{o[0]+=(cr-o[0])*op;o[1]+=(cg-o[1])*op;o[2]+=(cb-o[2])*op;}
         if(c.depthWrite&&op>.5f){depth[i]=q;dirtyRow[x/TILE]=1;}
-        if(c.dynamic)f.dyn[i]=1;
+        if(c.dynamic)f.dyn[i]|=1;
         if(!c.additive){float* am=&f.amb[i*3];float k=1-op;am[0]*=k;am[1]*=k;am[2]*=k;}
       }else{
         o[0]=cr;o[1]=cg;o[2]=cb;
         depth[i]=q;dirtyRow[x/TILE]=1;
-        f.dyn[i]=c.dynamic;
+        f.dyn[i]=c.dynamic|(!c.basic&&g_dynShadowHit?2:0);
         float* am=&f.amb[i*3];am[0]=ar;am[1]=ag;am[2]=ab;
         if(ar+ag+ab>0){
           float nx=a[A_NX],ny=a[A_NY],nz=a[A_NZ];
@@ -818,37 +823,49 @@ class Pool {
   int threads() const { return (int)workers.size()+1; }
   void run(int n,const std::function<void(int)>& f){
     if(workers.empty()||n<=1){for(int i=0;i<n;i++)f(i);return;}
+    // Each run has its own batch (job, counter, pending), held by every worker that takes
+    // part. With one shared counter a worker still leaving the last run could take an index
+    // of this one against the old count, run an item twice and bring pending to 0 early:
+    // run() returned while items were still running on the caller's dead stack frame.
+    auto bt=std::make_shared<Batch>();
+    bt->job=&f;bt->count=n;bt->pending=n;
     {
       std::lock_guard<std::mutex> l(m);
-      job=&f;count=n;next=0;pending=n;gen++;
+      cur=bt;gen++;
     }
     wake.notify_all();
-    work();
+    work(*bt);
     std::unique_lock<std::mutex> l(m);
-    done.wait(l,[&]{return pending==0;});
-    job=nullptr;
+    done.wait(l,[&]{return bt->pending==0;});
+    cur.reset();
   }
   ~Pool(){stop();}
  private:
-  void work(){
+  struct Batch{
+    const std::function<void(int)>* job=nullptr;
+    int count=0,pending=0;          // pending: under m
+    std::atomic<int> next{0};
+  };
+  void work(Batch& bt){
     for(;;){
-      int i=next.fetch_add(1);
-      if(i>=count)break;
-      (*job)(i);
+      int i=bt.next.fetch_add(1);
+      if(i>=bt.count)break;
+      (*bt.job)(i);
       std::lock_guard<std::mutex> l(m);
-      if(--pending==0)done.notify_all();
+      if(--bt.pending==0)done.notify_all();
     }
   }
   void loop(){
     int seen=0;
     for(;;){
+      std::shared_ptr<Batch> bt;
       {
         std::unique_lock<std::mutex> l(m);
         wake.wait(l,[&]{return quit||gen!=seen;});
         if(quit)return;
-        seen=gen;
+        seen=gen;bt=cur;
       }
-      work();
+      if(bt)work(*bt);
     }
   }
   void stop(){
@@ -861,9 +878,8 @@ class Pool {
   std::vector<std::thread> workers;
   std::mutex m;
   std::condition_variable wake,done;
-  const std::function<void(int)>* job=nullptr;
-  int count=0,pending=0,gen=0;
-  std::atomic<int> next{0};
+  std::shared_ptr<Batch> cur;
+  int gen=0;
   bool quit=false;
 };
 Pool g_pool;
@@ -1001,10 +1017,12 @@ static void resolveTemporal(Frame& f) {
     f.histW.resize((size_t)W*H);
     for(size_t i=0;i<(size_t)W*H;i++)f.histW[i]=f.depth[i]>0?1/f.depth[i]:0;
     f.histDyn=f.dyn;
+    f.histN.assign((size_t)W*H,1);
     return;
   }
   f.scratch.resize(n);
   std::vector<float> newW((size_t)W*H);
+  std::vector<uint8_t> newN((size_t)W*H,1);
   const Frame::View& c=f.cur;const Frame::View& p=f.prev;
   int nb=std::min(H,g_pool.threads()*2);
   g_pool.run(nb,[&](int b){
@@ -1015,7 +1033,11 @@ static void resolveTemporal(Frame& f) {
       float q=f.depth[i];
       newW[i]=q>0?1/q:0;
       auto keep=[&]{out[0]=cc[0];out[1]=cc[1];out[2]=cc[2];};
-      float nx=(2*(x+.5f-c.jx)/W-1)/c.fx,ny=(1-2*(y+.5f-c.jy)/H)/c.fy;
+      // World point (or direction, for the sky) under this pixel's unjittered centre: the history
+      // is the average of the jittered samples, centred on the pixel. (Starting from the jittered
+      // sample point fetched the history half a pixel off, a different way each frame: the whole
+      // picture swam by the jitter and fine detail -- rails, wires, edges, signs -- flickered.)
+      float nx=(2*(x+.5f)/W-1)/c.fx,ny=(1-2*(y+.5f)/H)/c.fy;
       Vec3 dir=c.right*nx+c.up*ny-c.back;
       float px,py,pw;
       if(q>0){
@@ -1029,15 +1051,55 @@ static void resolveTemporal(Frame& f) {
         pw=0;
         px=(dot(dir,p.right)*p.fx/dw*.5f+.5f)*W-.5f;py=(.5f-dot(dir,p.up)*p.fy/dw*.5f)*H-.5f;
       }
-      if(px<0||py<0||px>W-1||py>H-1){keep();continue;}
+      // Half a pixel of slack at the borders: with the camera still, the top row reprojects to
+      // py = -1e-6 or so, and dropping its history made the whole row blink.
+      if(px<-.5f||py<-.5f||px>W-.5f||py>H-.5f){keep();continue;}
+      px=std::clamp(px,0.f,(float)(W-1));py=std::clamp(py,0.f,(float)(H-1));
       int xi=(int)px,yi=(int)py;
-      bool same=!f.dyn[i];
+      // Did the previous frame see this same surface here?
+      // How far the picture moved here since the last frame, in pixels.
+      float mx=px-x,my=py-y,motion=std::sqrt(mx*mx+my*my);
+      float moving=std::clamp((motion-.25f)*2.f,0.f,1.f);
+      bool same=!(f.dyn[i]&1);
+      // Under a car's moving shadow (now or in the last frame): keep the history, but bound it by
+      // this frame's neighbourhood as when walking, or the shadow would trail.
+      bool shadowMoves=((f.dyn[i]|f.histDyn[(size_t)std::min(H-1,(int)(py+.5f))*W+std::min(W-1,(int)(px+.5f))])&2)!=0;
+      if(shadowMoves)moving=1;
       if(same){
+        // Any of the 3x3 history pixels around the reprojected point: with the sub-pixel jitter a
+        // rail or a wire a pixel wide lands on the neighbour as often as on the nearest pixel, and
+        // testing only that one threw its history away every other frame (it flickered).
         int xr=std::min(W-1,(int)(px+.5f)),yr=std::min(H-1,(int)(py+.5f));
-        size_t h=(size_t)yr*W+xr;
-        float hw=f.histW[h];
-        same=!f.histDyn[h]&&(pw==0?hw==0:(hw>0&&std::fabs(hw-pw)<.02f*pw+.02f));
+        bool depthOk=false,train=false;
+        for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){
+          int xx=std::clamp(xr+dx,0,W-1),yy=std::clamp(yr+dy,0,H-1);
+          size_t h=(size_t)yy*W+xx;
+          float hw=f.histW[h];
+          train|=(f.histDyn[h]&1)!=0;
+          depthOk|=!(f.histDyn[h]&1)&&(pw==0?hw==0:(hw>0&&std::fabs(hw-pw)<.02f*pw+.02f));
+        }
+        // Standing still (the breathing sway moves the picture by a twentieth of a pixel a frame)
+        // nothing can be uncovered, so the history here is this same spot whatever depth the
+        // last jittered sample happened to hit. Fine structure seen edge-on -- the purlins under
+        // the far platform roof, a grazing roof face -- samples a different member at a
+        // different depth on every frame, failed the depth test and blinked.
+        same=depthOk||(motion<.2f&&!train);
       }
+      // History weight. Walking or looking around: a fixed 0.94 as before. Standing still: a
+      // running average of the frames seen so far, up to 32 (one whole jitter cycle), so a
+      // sub-pixel wire or edge that one sample in many hits settles instead of jumping by a
+      // sixteenth of its contrast each time (never below 0.94, so it settles as fast as before).
+      float keepW=.86f;
+      if(same){
+        if(motion<.2f&&!shadowMoves){
+          int xr=std::min(W-1,(int)(px+.5f)),yr=std::min(H-1,(int)(py+.5f));
+          int n=std::min(31,(int)f.histN[(size_t)yr*W+xr]);
+          keepW=std::max(.94f,n/(n+1.f));
+          newN[i]=(uint8_t)(n+1);
+        }else{keepW=.94f;newN[i]=16;}
+      }
+      // Catmull-Rom history fetch: bilinear would soften the picture a
+      // little more on every frame while walking.
       float tx=px-xi,ty=py-yi;
       auto cr=[](float t,float* w){
         float t2=t*t,t3=t2*t;
@@ -1045,6 +1107,7 @@ static void resolveTemporal(Frame& f) {
       };
       float wx[4],wy[4];cr(tx,wx);cr(ty,wy);
       float hs[3]={0,0,0};
+      float hlo[3]={1e30f,1e30f,1e30f},hhi[3]={-1e30f,-1e30f,-1e30f};   // the 2x2 nearest taps
       for(int j=0;j<4;j++){
         int yy=std::clamp(yi-1+j,0,H-1);
         for(int k2=0;k2<4;k2++){
@@ -1052,6 +1115,8 @@ static void resolveTemporal(Frame& f) {
           const float* hv=&f.history[((size_t)yy*W+xx)*3];
           float wgt=wx[k2]*wy[j];
           hs[0]+=hv[0]*wgt;hs[1]+=hv[1]*wgt;hs[2]+=hv[2]*wgt;
+          if((j==1||j==2)&&(k2==1||k2==2))
+            for(int k=0;k<3;k++){hlo[k]=std::min(hlo[k],hv[k]);hhi[k]=std::max(hhi[k],hv[k]);}
         }
       }
       float lo[3]={1e30f,1e30f,1e30f},hi[3]={-1e30f,-1e30f,-1e30f};
@@ -1061,15 +1126,24 @@ static void resolveTemporal(Frame& f) {
         for(int k=0;k<3;k++){lo[k]=std::min(lo[k],v[k]);hi[k]=std::max(hi[k],v[k]);}
       }
       for(int k=0;k<3;k++){
-        // Clamp in a compressed space: the sun disc is ~1000x the sky.
         float h=std::max(0.f,hs[k]);
         if(same){
+          // Same surface. Bound the history by the four history pixels it was interpolated from
+          // (against Catmull-Rom overshoot) and, once the picture moves by more than about half a
+          // pixel (walking, looking around), also loosely by this frame's 3x3 neighbourhood so
+          // nothing trails. Standing still (the breathing sway is a fraction of a pixel) the
+          // neighbourhood bound is left out: the lighting does not depend on the view (baked into
+          // the vertices, plus the static sun shadow), so the history stays valid, and the bound
+          // threw it away wherever a whole patch changed at once with the jitter -- two faces
+          // meeting at almost the same depth, sub-pixel rafters, a grazing roof face. Those
+          // patches blinked between the two colours.
+          h=std::clamp(h,hlo[k],hhi[k]);
           float r=hi[k]-lo[k];
-          h=std::clamp(h,lo[k]-r,hi[k]+r);
-          out[k]=cc[k]+(h-cc[k])*.9f;
+          h+=(std::clamp(h,lo[k]-r,hi[k]+r)-h)*moving;
+          out[k]=cc[k]+(h-cc[k])*keepW;
         }else{
           h=std::clamp(h,lo[k],hi[k]);
-          out[k]=cc[k]+(h-cc[k])*.8f;
+          out[k]=cc[k]+(h-cc[k])*.86f;
         }
       }
     }
@@ -1078,7 +1152,9 @@ static void resolveTemporal(Frame& f) {
   f.history=f.color;
   f.histW.swap(newW);
   f.histDyn=f.dyn;
+  f.histN.swap(newN);
 }
+
 
 // Shadows of the moving parts, redrawn into Shadow::dyn every frame.
 static void dynamicShadows(Scene& s,const std::vector<int>& list) {
