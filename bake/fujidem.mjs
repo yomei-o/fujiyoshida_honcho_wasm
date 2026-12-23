@@ -170,11 +170,11 @@ function colour(x, z, texel) {
   // far, others stop short): noise in the angle, two scales, so neighbours differ
   const ang = Math.atan2(x - sx, z - sz)
   const reach = 60 + 280 * Math.pow(vn(ang * 9 + 3, 0.5, 29), 1.6) + 220 * vn(ang * 31, 1.5, 31) * hold
-  const line = 3200 + (n - 0.5) * 240 - Math.pow(gully, 1.8) * reach
+  const line = 3060 + (n - 0.5) * 200 - Math.pow(gully, 1.8) * reach   // (photo: a wide cap, down to ~3,000 m)
   let snow = clamp01((abs - line) / (texel < 4 ? 45 : 110))   // crisp edges where the texture is fine
   if (runnel > 0) snow = Math.max(snow, runnel * clamp01((abs - line + 650) / 250) * clamp01((abs - 2950) / 250) * 0.85)
   // partial cover low down: thin snow with the dark ground showing through
-  const thin = clamp01((3150 - abs) / 600)
+  const thin = clamp01((3020 - abs) / 600)
   // (in streaks down the fall line, as the snow lies in the small runnels: noise fine across the
   // slope and long down it, in polar co-ordinates round the summit)
   const rr = Math.hypot(x - sx, z - sz), across = Math.atan2(x - sx, z - sz) * 2600
