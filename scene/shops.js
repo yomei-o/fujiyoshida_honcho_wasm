@@ -295,11 +295,12 @@ export function buildShops() {
     for (let y = 6; y < h; y += 9) c.fillRect(0, y, w, 1)
   })
   const paperTex = canvasTexture(32, 128, (c, w, h) => {   // the paper by day: white, faint ribs
-    c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(120,100,70,.18)'
+    c.fillStyle = '#e4dfd4'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(120,100,70,.18)'
     for (let y = 6; y < h; y += 9) c.fillRect(0, y, w, 1)
   })
-  const globe = new THREE.MeshStandardMaterial({ map: paperTex, color: 0xffffff, emissive: 0xffffff, emissiveMap: globeTex, emissiveIntensity: 1.5, roughness: 0.7, name: 'globeLantern' })
-  const globeGeo = new THREE.SphereGeometry(0.2, 14, 10).scale(1, 0.95, 1)
+  const globe = new THREE.MeshStandardMaterial({ map: paperTex, color: 0xffffff, emissive: 0xffffff, emissiveMap: globeTex, emissiveIntensity: 1.15, roughness: 0.7, name: 'globeLantern' })
+  // small (photo: ~30 cm, most of them up under the canvas, not hanging out over the pavement)
+  const globeGeo = new THREE.SphereGeometry(0.15, 14, 10).scale(1, 0.95, 1)
   const lanternCap = paint(0x1a1a1a, { rough: 0.6, name: 'lanternCap' })
   const frame = paint(0x55504a, { rough: 0.6, metal: 0.3, name: 'awningFrame' })
   // each run of arcade was put up and repainted by its own shop: posts in a few browns and greys
@@ -545,16 +546,16 @@ export function buildShops() {
         beam.rotation.x = Math.PI / 2; beam.position.set(xo + side * 0.03, yo - 0.62, (z0 + z1) / 2); group.add(beam)
         // lanterns under the canvas, a little in from the front
         const red = rnd() < 0.1
-        if (rnd() < 0.45) for (let lz = z0 + 0.8 + rnd() * 2; lz < z1 - 0.5; lz += 3.5 + rnd() * 3.5) {
-          const lx = xo - side * 0.25, ly = yo - 0.82
+        if (rnd() < (red ? 0.45 : 0.38)) for (let lz = z0 + 0.8 + rnd() * 2; lz < z1 - 0.5; lz += 4.5 + rnd() * 5) {
+          const lx = xo - side * 0.45, ly = yo - 0.62
           const l = new THREE.Mesh(red ? lanternGeo : globeGeo, red ? lantern : globe); l.position.set(lx, ly, lz); group.add(l)
           pool(lx - side * 0.6, y0, lz, 3.4, 3.4, red ? 0.5 : 0.7)
-          for (const dy of red ? [0.21, -0.21] : [0.2]) {
+          for (const dy of red ? [0.21, -0.21] : [0.15]) {
             const c = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 10), lanternCap)
             c.position.set(lx, ly + dy, lz); group.add(c)
           }
           const st = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.25, 4), lanternCap)
-          st.position.set(lx, ly + 0.33, lz); group.add(st)
+          st.position.set(lx, ly + (red ? 0.33 : 0.27), lz); group.add(st)
         }
       }
       // projecting vertical sign on some upper floors
