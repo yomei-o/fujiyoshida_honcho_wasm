@@ -102,6 +102,37 @@ function markings(group) {
     group.add(decal(s * (ROAD_HALF - 0.22), gz + s * 2.5, 0.38, 0.95, grate))
   }
 }
+// The darker band down the middle of each lane (photo): oil and rubber dropped between the wheel
+// tracks. A soft-edged translucent strip following the road, blotchy along its length.
+function laneBandMaterial() {
+  const t = canvasTexture(64, 512, (c, w, h) => {
+    c.clearRect(0, 0, w, h)
+    let blot = 0.5
+    for (let y = 0; y < h; y += 2) {
+      blot += (Math.random() - 0.5) * 0.16; blot = Math.max(0.25, Math.min(1, blot))
+      for (let x = 0; x < w; x += 4) {
+        const u = (x + 2) / w - 0.5, prof = Math.exp(-u * u / (2 * 0.2 * 0.2))
+        const a = Math.min(1, 1.3 * prof * blot * (0.75 + 0.25 * Math.random()))
+        c.fillStyle = `rgba(48,45,42,${a.toFixed(3)})`; c.fillRect(x, y, 4, 2)
+      }
+    }
+  })
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  const m = new THREE.MeshStandardMaterial({ map: t, transparent: true, opacity: 0.6, roughness: 0.8, depthWrite: false })
+  m.userData.marking = true
+  m.name = 'laneBand'
+  return m
+}
+function laneBand(x, z0, z1, mat, dy, segZ) {
+  const W = 1.1, g = new THREE.PlaneGeometry(W, z1 - z0, 1, segZ).rotateX(-Math.PI / 2)
+  const p = g.attributes.position, uv = g.attributes.uv
+  for (let i = 0; i < p.count; i++) {
+    const lx = p.getX(i), xx = lx + x, z = p.getZ(i) + (z0 + z1) / 2
+    p.setXYZ(i, xx, streetY(z) + dy, z)
+    uv.setXY(i, lx > 0 ? 1 : 0, z / 14)
+  }
+  return new THREE.Mesh(g, mat)
+}
 export function buildStreet() {
   const group = new THREE.Group()
   group.name = 'street'
@@ -120,6 +151,11 @@ export function buildStreet() {
     for (const s of [-1, 1]) group.add(strip(s < 0 ? -50 : ROAD_HALF, s < 0 ? -ROAD_HALF : 50, c.z - c.w / 2, c.z + c.w / 2, 0, asphalt, 4))
   }
   markings(group)
+  const band = laneBandMaterial()
+  for (const x of [-1.75, 1.75]) {
+    group.add(laneBand(x, STREET.z0, STREET.z1, band, 0.006, 120))
+    group.add(laneBand(x, -2600, STREET.z0, band, -0.014, 40))
+  }
   // beyond the modelled street: the road carrying on up toward the mountain
   group.add(strip(-ROAD_HALF - 3, ROAD_HALF + 3, -2600, STREET.z0, -0.02, asphalt, 40))
   return group
