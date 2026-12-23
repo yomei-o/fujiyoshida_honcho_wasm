@@ -181,7 +181,14 @@ API uint32_t* kc_frame(float dt,float t,int w,int h) {
   float v=2*std::atan(std::tan(app->hfov*3.14159265f/360)/aspect)*180/3.14159265f;
   c.fovY=std::clamp(v,8.f,75.f);   // narrow enough for the telephoto look of Fuji over the street
   app->stats=render(app->scene,c,f,t);
-  post(app->scene,f,app->post,dt,t);
+  // Lens: barrel distortion and colour fringes as on a wide body-cam lens at 70°, next to none
+  // through the telephoto start (a long lens is nearly rectilinear; at 20° the full amounts bent
+  // the poles and put red/cyan fringes on the wires, and the resampling softened the picture).
+  {
+    Post P=app->post;float k=std::min(1.f,(app->hfov/70)*(app->hfov/70));
+    P.distortion*=k;P.aberration*=k;
+    post(app->scene,f,P,dt,t);
+  }
   return f.rgba.data();
 }
 

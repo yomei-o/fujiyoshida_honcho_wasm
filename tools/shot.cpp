@@ -56,6 +56,7 @@ int main(int argc,char** argv) {
   kc::Post post;
   if(scene.light.day)kc::dayPost(post);
   if(getenv("KC_NOPOST")){post.grain=0;post.distortion=0;}
+  {float hf=getenv("KC_HFOV")?(float)atof(getenv("KC_HFOV")):70,k=std::fmin(1.f,(hf/70)*(hf/70));post.distortion*=k;post.aberration*=k;}   // as the page (src/app.cpp)
   if(getenv("KC_SHARPEN"))post.sharpen=(float)atof(getenv("KC_SHARPEN"));
   if(getenv("KC_BIAS"))post.bias=(float)atof(getenv("KC_BIAS"));
   int frames=getenv("KC_FRAMES")?atoi(getenv("KC_FRAMES")):24;
