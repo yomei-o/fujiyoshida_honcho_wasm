@@ -207,12 +207,12 @@ if (ATMOS) {
     if (DAY) {
       const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
       const t = Math.pow(Math.max(y, 0), 0.32)
-      let g = [0.42 + (0.015 - 0.42) * t, 0.64 + (0.20 - 0.64) * t, 1.0 + (0.92 - 1.0) * t]   // a deep winter blue (photo)
+      let g = [0.56 + (0.07 - 0.56) * t, 0.68 + (0.26 - 0.68) * t, 0.86 + (0.78 - 0.86) * t]   // a clear, slightly hazy winter blue (photo: pale toward the mountain, never cyan)
       const cl = Math.min(1, Math.max(0, cloud - 1) * 2.5)
       g = g.map(v => v + (1 - v) * cl)
       const gl = 0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2]
       // the horizon of thin high air stays bright all round, not only toward the sun
-      c = g.map(v => v * lum / gl * (1 + 0.4 * (1 - t)) * (1 + 0.6 * cl))
+      c = g.map(v => v * lum / gl * (1 + 0.4 * (1 - t)) * (1 + 0.6 * cl) * 0.82)   // (photo: the sky a little darker than the sunlit street)
       // fair-weather clouds over the far hills and thin streaks higher up (CLOUDS=0: clear):
       // white sunlit tops, grey-blue bases, crowding toward the horizon
       if (process.env.CLOUDS !== '0') {
