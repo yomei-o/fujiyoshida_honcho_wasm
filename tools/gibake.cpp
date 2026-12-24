@@ -192,7 +192,11 @@ int main(int argc,char** argv){
   const Light& L=s.light;
   // scene GI grid (the three.js version's gi.js GRID)
   const int CX=72,CY=18,CZ=124;
-  const Vec3 ORIGIN{-36,-15.5f,480};   // the street around the start (the renderer reads it from gi.bin)
+  // the street around the start (the renderer reads it from gi.bin), sheared with the grade
+  // (kc::PROBE_GRADE): from 2 m under the road to 16 m above it all along. (It was a level box
+  // made before the street had its grade: 4-9 m above the road, so nothing at street level
+  // had GI and the arcades, the road and the lanterns' light fell back to the open sky.)
+  const Vec3 ORIGIN{-36,-21.2f,480};
   const float PITCH=1;
   const Vec3 axes[6]={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
   size_t n=(size_t)CX*CY*CZ*6;
@@ -204,7 +208,7 @@ int main(int argc,char** argv){
       int z=nextZ.fetch_add(1);
       if(z>=CZ)break;
       for(int y=0;y<CY;y++)for(int x=0;x<CX;x++){
-        Vec3 pos=ORIGIN+Vec3((float)x,(float)y,(float)z)*PITCH;
+        Vec3 pos=ORIGIN+Vec3((float)x,(float)y-kc::PROBE_GRADE*z,(float)z)*PITCH;
         for(int f=0;f<6;f++){
           Rng rng{(uint32_t)(x*1973+y*9277+z*26699+f*7919)|1u};
           Vec3 acc;int ok=0;

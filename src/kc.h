@@ -131,7 +131,11 @@ struct Probes {
   bool ok=false;
   // Returns false outside the volume / where no probe saw anything (use the sky cube).
   bool sample(Vec3 p,Vec3 n,Vec3& out) const;
+  bool sampleGrid(Vec3 q,Vec3 n,Vec3& out) const;   // q in grid units, inside
 };
+// The probe grid is sheared with the street (scene/world.js GRADE): grid slice k sits
+// PROBE_GRADE*k*pitch higher than the unsheared box (slices go +z, the street falls toward +z).
+constexpr float PROBE_GRADE=.04f;
 
 struct Shadow {
   int w=0,h=0;
@@ -143,7 +147,8 @@ struct Shadow {
 
 struct Light {
   Vec3 sunDir,sunRadiance;     // SUN_DIR, SUN_COLOR * SUN_INTENSITY
-  float giStrength=.36f;
+  float giStrength=.8f;   // the probes (street level since the grid follows the grade; was .36 against the open sky)
+  float distantGI=.36f;   // the sky light on the far mountain (kept apart from giStrength)
   Vec3 giTint{.92f,.95f,1.06f};   // shade under a dusk sky: a little cool, the road warm-grey not blue
   float hazeDensity=.000008f,mistDensity=.000002f,mistHeight=40,seaLevel=0;
   Vec3 distantTint{.62f,.72f,1.3f};
@@ -203,7 +208,7 @@ struct Post {
   float bloomThr=1.5f;   // dusk: the sky is baked dim (EVE_GAIN), the lanterns and lit signs bloom; midday 5   // luminance (scene linear) where the bloom is half on
   float sharpen=.4f;   // contrast-adaptive sharpening (0 = off)
   bool autoExposure=true;
-  float bias=-1.f;   // a dusk street in shade: well under the auto exposure's middle grey, so the lamps and windows carry it
+  float bias=-.85f;   // a dusk street in shade: well under the auto exposure's middle grey, so the lamps and windows carry it
   float saturation=1.3f,contrast=.35f;   // final grade after AgX
   float wbR=1.f,wbG=.99f,wbB=.97f;      // white balance: dusk under the lanterns, the road a neutral dark grey (photo)
 };

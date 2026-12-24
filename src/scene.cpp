@@ -144,12 +144,13 @@ void beginScene(Scene& s,int nMovers) {
   if(s.light.sunRadiance.x==0)setupLight(s.light);
   if(s.sky.hasSun){s.light.sunDir=s.sky.sunDir;s.light.sunRadiance=s.sky.sunRadiance;}
   if(s.light.sunDir.y>.3f){   // midday: the shade is lit by a blue sky already, no extra grade
-    s.light.day=true;s.light.giStrength=.3f;s.light.giDesat=.7f;s.light.giTint={.98f,.98f,1.f};   // deep shade under the arcades (photo)
+    s.light.day=true;s.light.giStrength=.8f;s.light.distantGI=.3f;s.light.giDesat=.7f;s.light.giTint={.98f,.98f,1.f};   // deep shade under the arcades (photo)
     s.light.glowHi=0;   // no dusk glow band: the whole mountain in sun
     s.light.distantSunDir=normalize(Vec3(-.85f,.45f,-.3f));   // its east faces lit, the west faces in blue shade (photo)
-    s.light.distantTint={.3f,.33f,.43f};s.light.distantDesat=.75f;s.light.distantSun=.7f;   // lit faces bright, lee faces blue (photo)   // Fuji a little darker than the sky behind it (photo)
+    s.light.distantTint={.3f,.33f,.43f};s.light.distantDesat=.75f;s.light.distantSun=1.17f;   // lit faces bright, lee faces blue (photo)   // Fuji a little darker than the sky behind it (photo)
     s.light.hazeTint={.78f,.86f,1.05f};s.light.hazeDensity=.0000015f;   // winter air: Fuji's lower slopes blue-grey (photo)
   }
+  if(const char* e=getenv("KC_GIS2"))s.light.giStrength=(float)atof(e);   // tuning (native)
   s.movers.assign(std::max(0,nMovers),Mover());
 }
 
@@ -225,7 +226,27 @@ bool loadProbes(const uint8_t* data,size_t size,Probes& p) {
 bool Probes::sample(Vec3 p,Vec3 n,Vec3& out) const {
   if(!ok)return false;
   Vec3 q=(p+n*(.35f*pitch)-origin)*(1/pitch);
-  if(q.x<0||q.y<0||q.z<0||q.x>cx-1||q.y>cy-1||q.z>cz-1)return false;
+  // The grid follows the street's grade (tools/gibake.cpp: slice z is GRADE*z lower), so a
+  // probe row keeps its height above the road all along.
+  q.y+=PROBE_GRADE*q.z;
+  if(q.x<0||q.y<0||q.x>cx-1||q.y>cy-1)return false;
+  if(q.z<0||q.z>cz-1){
+    // Beyond the volume (the street on toward Fuji, and behind the start): the same street
+    // canyon, so take the mean of a few slices near that end at the same height and offset.
+    // Without this, everything past ~120 m took the open sky's light and read too bright.
+    Vec3 acc;float k=0;
+    for(int i=0;i<6;i++){
+      Vec3 qq=q;qq.z=q.z<0?1.5f+i*2.3f:cz-2.5f-i*2.3f;
+      Vec3 r;if(sampleGrid(qq,n,r)){acc=acc+r;k+=1;}
+    }
+    if(k<1)return false;
+    out=acc*(1/k);
+    return true;
+  }
+  return sampleGrid(q,n,out);
+}
+
+bool Probes::sampleGrid(Vec3 q,Vec3 n,Vec3& out) const {
   int x0=std::min((int)q.x,cx-2),y0=std::min((int)q.y,cy-2),z0=std::min((int)q.z,cz-2);
   float fx=q.x-x0,fy=q.y-y0,fz=q.z-z0;
   int faces[3]={n.x>=0?0:1,n.y>=0?2:3,n.z>=0?4:5};
@@ -445,7 +466,7 @@ void addMesh(Scene& s,int material,int mover,uint32_t flags,size_t nv,size_t ni,
       Vec3 rad=irr(nn);
       if(dbl)rad=(rad+irr(nn*-1))*.5f;   // leaves and cloth: light from both faces
       if(L.giDesat>0&&!distant){float y=.2126f*rad.x+.7152f*rad.y+.0722f*rad.z;rad=mixv(rad,{y,y,y},L.giDesat);}
-      rad=rad*L.giStrength;if(!distant)rad={rad.x*L.giTint.x,rad.y*L.giTint.y,rad.z*L.giTint.z};
+      rad=rad*(distant?L.distantGI:L.giStrength);if(!distant)rad={rad.x*L.giTint.x,rad.y*L.giTint.y,rad.z*L.giTint.z};
       else{
         if(L.distantDesat>0){float y=.2126f*rad.x+.7152f*rad.y+.0722f*rad.z;rad=mixv(rad,{y,y,y},L.distantDesat);}
         rad={rad.x*L.distantTint.x,rad.y*L.distantTint.y,rad.z*L.distantTint.z};
