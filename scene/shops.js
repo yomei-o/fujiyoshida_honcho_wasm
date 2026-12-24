@@ -776,9 +776,9 @@ export function buildShops() {
           : [[xo, yo - 0.6, z0], [xo, yo - 0.6, z1], [xo, yo, z1], [xo, yo, z0]]
         const rep = (z1 - z0) / 1.0
         // (Showa) about half the valances carry the shop's name and an old short phone number
-        if (rnd3() < 0.5) {
+        if (rnd3() < 0.5 && zc < 500) {   // (the start view keeps the photo's striped valances)
           const vm = variant(valanceMats, 14, () => {
-            const [vb, vf] = pick3([['#efe8d8', '#a8302a'], ['#b84a48', '#f6f0e2'], ['#efe8d8', '#1e3a6a'], ['#2a4a6a', '#f2ece0'], ['#ece4cc', '#2a2a2a']])
+            const [vb, vf] = pick3([['#efe8d8', '#a8302a'], ['#bc6a62', '#f6f0e2'], ['#efe8d8', '#1e3a6a'], ['#4a6078', '#f2ece0'], ['#ece4cc', '#2a2a2a']])
             const m = new THREE.MeshStandardMaterial({ map: valanceTexture(vb, vf), roughness: 0.9, side: THREE.DoubleSide, name: 'arcade' })
             m.userData.weather = { grime: 0.6, streaks: 0.3 }
             return m
