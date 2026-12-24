@@ -1403,7 +1403,7 @@ void post(const Scene& s,Frame& f,const Post& P,float dt,float time) {
     float* c=&q[i*3];
     for(int k=0;k<3;k++)c[k]+=shafts[i*3+k];
     float l=c[0]*.2126f+c[1]*.7152f+c[2]*.0722f;
-    float k=smoothstep(4.f,6.f,l);
+    float k=smoothstep(P.bloomThr*.8f,P.bloomThr*1.2f,l);
     for(int j=0;j<3;j++)A[i*3+j]=c[j]*k;
   }
   auto blur=[&](std::vector<float>& src,std::vector<float>& tmp,int r){

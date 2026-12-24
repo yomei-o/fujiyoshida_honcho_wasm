@@ -524,7 +524,7 @@ void finishScene(Scene& s) {
   fprintf(stderr,"shadow %.0f ms\n",std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count());
 }
 
-void dayPost(Post& p){p.shafts=.1f;p.bloom=.05f;p.bias=-.1f;p.wbR=1.f;p.wbG=1.f;p.wbB=1.f;p.saturation=1.12f;}
+void dayPost(Post& p){p.shafts=.1f;p.bloom=.05f;p.bloomThr=5;p.bias=-.1f;p.wbR=1.f;p.wbG=1.f;p.wbB=1.f;p.saturation=1.12f;}
 
 } // namespace kc
 

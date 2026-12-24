@@ -59,6 +59,9 @@ int main(int argc,char** argv) {
   {float hf=getenv("KC_HFOV")?(float)atof(getenv("KC_HFOV")):70,k=std::fmin(1.f,(hf/70)*(hf/70));post.distortion*=k;post.aberration*=k;}   // as the page (src/app.cpp)
   if(getenv("KC_SHARPEN"))post.sharpen=(float)atof(getenv("KC_SHARPEN"));
   if(getenv("KC_BIAS"))post.bias=(float)atof(getenv("KC_BIAS"));
+  if(getenv("KC_WB"))sscanf(getenv("KC_WB"),"%f,%f,%f",&post.wbR,&post.wbG,&post.wbB);
+  if(getenv("KC_BLOOMT"))post.bloomThr=(float)atof(getenv("KC_BLOOMT"));
+  if(getenv("KC_BLOOM"))post.bloom=(float)atof(getenv("KC_BLOOM"));
   int frames=getenv("KC_FRAMES")?atoi(getenv("KC_FRAMES")):24;
   kc::DrawStats st;
   for(int k=0;k<frames;k++){

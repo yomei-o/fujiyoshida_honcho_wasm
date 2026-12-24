@@ -374,7 +374,7 @@ export function buildShops() {
   const planter = paint(0x6b5a4a, { rough: 0.8, name: 'planter' })
   const leaves = new THREE.MeshStandardMaterial({ color: 0x2f5a26, roughness: 0.8, name: 'leaves' })
   const blossom = new THREE.MeshStandardMaterial({ color: 0xe89ab8, roughness: 0.8, name: 'blossom' })
-  const lantern = new THREE.MeshStandardMaterial({ color: 0x8a1a12, emissive: 0xff3a14, emissiveIntensity: 2.6, roughness: 0.6, name: 'chochin' })
+  const lantern = new THREE.MeshStandardMaterial({ color: 0x8a1a12, emissive: 0xff3a14, emissiveIntensity: 4.5, roughness: 0.6, name: 'chochin' })
   // photo: most of the arcade lanterns are white paper globes, lit warm at dusk
   // paper over bamboo ribs: brightest round the middle, dimmer toward the caps, thin dark ribs
   const globeTex = canvasTexture(32, 128, (c, w, h) => {
@@ -390,7 +390,7 @@ export function buildShops() {
     c.fillStyle = '#d6d1c6'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(120,100,70,.18)'
     for (let y = 6; y < h; y += 9) c.fillRect(0, y, w, 1)
   })
-  const globe = new THREE.MeshStandardMaterial({ map: paperTex, color: 0xffffff, emissive: 0xffffff, emissiveMap: globeTex, emissiveIntensity: 1.15, roughness: 0.7, name: 'globeLantern' })
+  const globe = new THREE.MeshStandardMaterial({ map: paperTex, color: 0xffffff, emissive: 0xffffff, emissiveMap: globeTex, emissiveIntensity: 3.2, roughness: 0.7, name: 'globeLantern' })
   // small (photo: ~30 cm, most of them up under the canvas, not hanging out over the pavement)
   const globeGeo = new THREE.SphereGeometry(0.15, 14, 10).scale(1, 0.95, 1)
   const lanternCap = paint(0x1a1a1a, { rough: 0.6, name: 'lanternCap' })
@@ -743,7 +743,7 @@ export function buildShops() {
         if (rnd() < (red ? 0.45 : 0.28)) for (let lz = z0 + 0.8 + rnd() * 2; lz < z1 - 0.5; lz += 4.5 + rnd() * 5) {
           const lx = xo - side * 0.5, ly = yo - 0.55
           const l = new THREE.Mesh(red ? lanternGeo : globeGeo, red ? lantern : globe); l.position.set(lx, ly, lz); group.add(l)
-          pool(lx - side * 0.6, y0, lz, 3.4, 3.4, red ? 0.5 : 0.7)
+          pool(lx - side * 0.6, y0, lz, 4.2, 4.2, red ? 0.6 : 0.9)
           for (const dy of red ? [0.21, -0.21] : [0.15]) {
             const c = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 10), lanternCap)
             c.position.set(lx, ly + dy, lz); group.add(c)

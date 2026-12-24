@@ -199,12 +199,13 @@ struct Camera {
 
 struct Post {
   float distortion=.04f,aberration=.0003f,grain=.04f,vignette=.4f;
-  float bloom=.22f,shafts=1;
+  float bloom=.3f,shafts=1;
+  float bloomThr=1.5f;   // dusk: the sky is baked dim (EVE_GAIN), the lanterns and lit signs bloom; midday 5   // luminance (scene linear) where the bloom is half on
   float sharpen=.4f;   // contrast-adaptive sharpening (0 = off)
   bool autoExposure=true;
-  float bias=-.75f;   // a dusk street in shade: well under the auto exposure's middle grey, so the lamps and windows carry it
+  float bias=-1.f;   // a dusk street in shade: well under the auto exposure's middle grey, so the lamps and windows carry it
   float saturation=1.3f,contrast=.35f;   // final grade after AgX
-  float wbR=.94f,wbG=.98f,wbB=1.06f;      // white balance: the cool shade of a winter dusk (photo)
+  float wbR=1.f,wbG=.99f,wbB=.97f;      // white balance: dusk under the lanterns, the road a neutral dark grey (photo)
 };
 
 // Midday (a sky whose sun is high): neutral white balance and shade, a brighter exposure.

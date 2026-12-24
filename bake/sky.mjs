@@ -131,6 +131,10 @@ const meanUpper = f => {   // cosine-weighted mean luminance of the upper hemisp
   return a / w
 }
 let skyFn = skyRadiance
+// dusk (EVE): the sky and the sun scaled down after the grade (EVE_GAIN, EVE_SUN), so the street
+// lamps and lit shop signs carry the street (photo: blue hour, the lamps already on)
+const EVE_GAIN = process.env.EVE && !DAY ? +(process.env.EVE_GAIN ?? 1) : 1
+const EVE_SUN = process.env.EVE && !DAY ? +(process.env.EVE_SUN ?? 1) : 1
 if (ATMOS) {
   // Grade: single scattering piles up at the horizon away from the sun and leaves the zenith
   // too dark (no multiple scattering), so lower the one and lift the other.
@@ -264,7 +268,8 @@ if (ATMOS) {
       }
     }
     const below = sstep(0.0, -0.04, y)
-    return c.map((v, k) => v + ([0.05, 0.075, 0.095][k] - v) * below)
+    c = c.map((v, k) => v + ([0.05, 0.075, 0.095][k] - v) * below)
+    return EVE_GAIN === 1 ? c : c.map(v => v * EVE_GAIN)
   }
 }
 const W = 1024, H = 512, S = 3
@@ -301,7 +306,7 @@ const t0 = transmit(SUNSET), t1 = transmit(TARGET)
 // a high sun a near-white colour.
 const Y = t => 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2]
 const col = DAY ? [1.0, 0.93, 0.83] : [1.0, 0.68, 0.38]   // midday: a warm winter sun (photo); dusk: gold
-const sunRad = col.map(c => 7.5 * 0.777 * c / Y(col) * (DAY ? Y(t1) / Y(t0) : 1.2))   // dusk a little stronger: the gold band on the upper fronts
+const sunRad = col.map(c => 7.5 * 0.777 * c / Y(col) * (DAY ? Y(t1) / Y(t0) : 1.2 * EVE_SUN))   // dusk a little stronger: the gold band on the upper fronts
 const trailer = new DataView(new ArrayBuffer(28))
 ;[83, 85, 78, 48].forEach((c, i) => trailer.setUint8(i, c))   // 'SUN0'
 ;[TARGET.x, TARGET.y, TARGET.z, ...sunRad].forEach((v, i) => trailer.setFloat32(4 + i * 4, v, true))
