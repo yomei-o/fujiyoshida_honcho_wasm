@@ -14,7 +14,7 @@ export const PAVE_W = 3.0
 export const FRONT_X = ROAD_HALF + PAVE_W      // building line
 export const STREET = { z0: -650, z1: 620 }
 export const GRADE = 0.04                       // the street climbs toward Fuji (~4 %, GSI DEM5A)
-export const FUJI = { x: -139, z: -15969, h: 3006 }   // real summit (bake/fujidem.mjs), a little left of the street
+export const FUJI = { x: -279, z: -15967, h: 3006 }   // real summit (bake/fujidem.mjs), a little left of the street
 
 // Winter evening: the sun low in the west-south-west, a little behind the right-hand shops.
 export const SUN_DIR = new THREE.Vector3(0.97, 0.16, 0.1).normalize()

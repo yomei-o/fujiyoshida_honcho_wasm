@@ -51,8 +51,9 @@ const elevBest = (lat, lon) => { const v = elev5(lat, lon); return Number.isNaN(
 const O = { lat: 35.4897, lon: 138.8053 }, S = { lat: 35.3606, lon: 138.7274 }
 const mE = Math.cos(O.lat * Math.PI / 180) * 111320, mN = 110950
 const se = (S.lon - O.lon) * mE, sn = (S.lat - O.lat) * mN, sd = Math.hypot(se, sn)
-// the photo has the summit a little left of the street's vanishing point: turn the frame ~0.5 degree
-const turn = -0.5 * Math.PI / 180
+// the photo has the summit a little left of the street's vanishing point (~30 px of 1280 at 16.5°; the
+// slopes then line up with the photo's to a few px, knee to knee): turn the frame 1 degree
+const turn = -1.0 * Math.PI / 180
 let de = se / sd, dn = sn / sd
 ;[de, dn] = [de * Math.cos(turn) - dn * Math.sin(turn), de * Math.sin(turn) + dn * Math.cos(turn)]
 const re = dn, rn = -de
