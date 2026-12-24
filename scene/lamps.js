@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { M, paint } from './materials.js'
 import { ROAD_HALF, FRONT_X, STREET, streetY, inCross, CROSS } from './world.js'
+import { flagTexture } from './showa.js'
 
 let seed = 31
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
@@ -74,7 +75,10 @@ function streetLamp(group, x, z, side, m) {
     }
   }
 }
+let seedF = 9001
+let flagMats = null
 function utilityPole(group, x, z, m, H = 11.5) {
+  flagMats ??= [0, 1, 2, 3].map(() => new THREE.MeshStandardMaterial({ map: flagTexture(), roughness: 0.9, name: 'assocFlag' }))
   const y0 = streetY(z) + 0.15
   const p = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, H, 12), m.concrete)
   p.position.set(x, y0 + H / 2, z); group.add(p)
@@ -158,6 +162,13 @@ function utilityPole(group, x, z, m, H = 11.5) {
   for (const dz of [1, -1]) {
     const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.32), m.tag)
     tag.position.set(x, y0 + 1.7 + rnd() * 0.3, z + dz * 0.155); tag.rotation.y = dz > 0 ? 0 : Math.PI; group.add(tag)
+  }
+  // (Showa) the shopping association's flags on a bracket toward the road, every other pole
+  if (((seedF = (seedF * 16807) % 2147483647) - 1) / 2147483646 < 0.6) {
+    const fm = flagMats[(seedF >> 4) % flagMats.length], fx = x + out * 0.35
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 5), m.steel); br.rotation.z = Math.PI / 2; br.position.set(x + out * 0.25, y0 + 4.9, z); group.add(br)
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 1.0), fm); fl.position.set(fx, y0 + 4.38, z); group.add(fl)
+    const fl2 = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 1.0), fm); fl2.position.set(fx, y0 + 4.38, z - 0.005); fl2.rotation.y = Math.PI; group.add(fl2)
   }
   // pole step bolts
   for (let hy = 2.2; hy < H - 2; hy += 0.45) {

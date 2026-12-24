@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import { paint, canvasTexture } from './materials.js'
 import { ROAD_HALF, FRONT_X, STREET, streetY, inCross } from './world.js'
+import { rnd3, postbox, publicPhone, bucket } from './showa.js'
 
 let seed = 977
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
@@ -303,7 +304,20 @@ export function buildClutter() {
       else if (r < 0.715) cone(group, side * (ROAD_HALF + 0.35), z, m)
       else if (r < 0.8) nobori(group, side * (ROAD_HALF + 0.75), z, side, m)
       else if (r < 0.86) andon(group, side * (FRONT_X - 0.5), z, side, m)
+      else {   // (Showa) a round postbox, a green public phone or a bucket in the gaps
+        const q = rnd3(), y0 = streetY(z) + 0.15
+        if (q < 0.18) postbox(group, side * (ROAD_HALF + 0.95), y0, z, side)
+        else if (q < 0.32) publicPhone(group, side * (FRONT_X - 0.6), y0, z, side)
+        else if (q < 0.55) bucket(group, xs, y0, z)
+      }
     }
+  }
+  // (Showa) where the start view can see them: a postbox at the right-hand kerb ahead, a
+  // public phone under the left arcade
+  {
+    const zp = 548, zt = 532
+    postbox(group, ROAD_HALF + 0.95, streetY(zp) + 0.15, zp, 1)
+    publicPhone(group, -(FRONT_X - 0.6), streetY(zt) + 0.15, zt, -1)
   }
   // road: patched trench lines and manhole covers in the lanes
   const patch = new THREE.MeshStandardMaterial({ color: 0x5a5a5c, roughness: 0.95, name: 'asphaltPatch', transparent: true, opacity: 0.3, depthWrite: false })

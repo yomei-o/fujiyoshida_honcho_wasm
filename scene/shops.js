@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { M, paint, surface, canvasTexture, uvMetres } from './materials.js'
 import { FRONT_X, ROAD_HALF, STREET, streetY, CROSS } from './world.js'
+import { rnd3, pick3, kanbanFacades, valanceTexture, paintedShutter, norenTexture, NOREN_WORDS, enamelSign, ENAMEL_WORDS, litBoxTexture, LIT_WORDS, barberPole, bucket, glassDoorFront } from './showa.js'
 
 let seed = 7
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
@@ -169,12 +170,12 @@ function shopfrontTextures() {
         c.fillStyle = 'rgba(30,22,16,.9)'; c.fillRect(0, y + 34, w, 4)
         for (let x = 4; x < w - 4; x += 6 + R() * 14) {
           const gw = 5 + R() * 12, gh = 10 + R() * 22
-          c.fillStyle = `hsl(${R() * 360},${8 + R() * 22}%,${22 + R() * 28}%)`
+          c.fillStyle = `hsl(${R() * 360},${5 + R() * 13}%,${20 + R() * 22}%)`   // muted (they glowed garish by day and at dusk)
           c.fillRect(x, y + 34 - gh, gw, gh)
         }
       }
       c.fillStyle = '#2a1e16'; c.fillRect(w * 0.08, h * 0.7, w * 0.5, h * 0.3)
-      for (let x = w * 0.1; x < w * 0.56; x += 10 + R() * 10) { c.fillStyle = `hsl(${R() * 360},${10 + R() * 25}%,${35 + R() * 25}%)`; c.fillRect(x, h * 0.66, 8, h * 0.04 + 4) }
+      for (let x = w * 0.1; x < w * 0.56; x += 10 + R() * 10) { c.fillStyle = `hsl(${R() * 360},${6 + R() * 15}%,${30 + R() * 20}%)`; c.fillRect(x, h * 0.66, 8, h * 0.04 + 4) }
       // the sky and the street reflected in the upper glass
       const r = c.createLinearGradient(0, 0, 0, h * 0.55)
       r.addColorStop(0, 'rgba(190,205,225,.45)'); r.addColorStop(1, 'rgba(190,205,225,0)')
@@ -357,6 +358,16 @@ export function buildShops() {
   const group = new THREE.Group()
   group.name = 'shops'
   const facades = facadeTextures()
+  const kanban = kanbanFacades()
+  // the Showa additions (scene/showa.js): materials made on first use, a few variants each
+  const kanbanMat = k => cached('kanban' + k, () => {
+    const m = new THREE.MeshStandardMaterial({ map: kanban[k], roughness: k === 0 ? 0.55 : 0.85, metalness: k === 0 ? 0.25 : 0, name: 'kanban' })
+    m.userData.weather = { streaks: 0.5, grime: 0.35 }
+    return m
+  })
+  const kanbanTrim = [0x4f7a64, 0xd8d0bc, 0x6a3a2c].map((c, k) => paint(c, { rough: 0.7, metal: k === 0 ? 0.3 : 0, name: 'kanbanCornice', weather: { streaks: 0.5, grime: 0.4 } }))
+  const valanceMats = [], shutterMats = [], norenMats = [], enamelMats = [], litMats = [], doorMats = []
+  const variant = (list, n, make) => { if (list.length < n) list.push(make()); return list[Math.floor(rnd3() * list.length)] }
   // photo: cream, beige and off-white siding and tiles, some grey, few dark or blue walls
   const wallColors = [0xe8e2d4, 0xf0ebe0, 0xdcd2bc, 0xe6e2da, 0xd0c8b8, 0xc8ccd0, 0xf2eee6, 0xdcd0ba, 0xb4aca0, 0xbfc6c8, 0x7a6858, 0xf4f1ea, 0xc2d0cc, 0xd8c8a8, 0xc4ccd8]   // cream, white tile, pale grey, beige, a few pale blue/green, one dark (photo)
   // photo: mostly faded red-and-white canvas, now and then yellow
@@ -595,11 +606,25 @@ export function buildShops() {
       })
       const fx = xf - side * 0.02, yb = y0 + 3.6, yt = y0 + H - 0.4
       const kb = fi >= 6 && fi <= 8   // 看板建築: one board over the whole front, not tiled
-      const uu = kb ? 1 : w / 8, vv = kb ? 1 : (yt - yb) / 6
+      // Showa 看板建築 (copper plate, ornamented mortar, painted tin) on the old two-storey
+      // shophouses and in place of the plain name boards
+      const showaK = (kb || (floors <= 2 && rnd3() < 0.3)) ? Math.floor(rnd3() * 3) : -1
+      const fmS = showaK >= 0 ? kanbanMat(showaK) : fm
+      const uu = kb || showaK >= 0 ? 1 : w / 8, vv = kb || showaK >= 0 ? 1 : (yt - yb) / 6
       const pts = side < 0
         ? [[fx, yb, z1], [fx, yb, z0], [fx, yt, z0], [fx, yt, z1]]
         : [[fx, yb, z0], [fx, yb, z1], [fx, yt, z1], [fx, yt, z0]]
-      group.add(new THREE.Mesh(quad(...pts, [0, 0, uu, 0, uu, vv, 0, vv]), fm))
+      group.add(new THREE.Mesh(quad(...pts, [0, 0, uu, 0, uu, vv, 0, vv]), fmS))
+      if (showaK >= 0) {
+        // the false front stands above the roof: a moulded cornice and a raised centre panel
+        const tm = kanbanTrim[showaK], zz0 = Math.min(z0, z1), L = Math.abs(z1 - z0)
+        const g1 = new THREE.BoxGeometry(0.3, 0.55, L + 0.1); g1.translate(fx - side * 0.1, yt + 0.45, zc)
+        const g2 = new THREE.BoxGeometry(0.22, 0.5, L * 0.42); g2.translate(fx - side * 0.08, yt + 0.97, zc)
+        const g3 = new THREE.BoxGeometry(0.42, 0.1, L + 0.3); g3.translate(fx - side * 0.16, yt + 0.74, zc)
+        const g4 = new THREE.BoxGeometry(0.3, 0.08, L * 0.42 + 0.2); g4.translate(fx - side * 0.12, yt + 1.25, zc)
+        group.add(new THREE.Mesh(mergeGeometries([g1, g2, g3, g4]), tm))
+        void zz0
+      }
       // relief (the walls must not read as flat boards): sills and lintels proud of the wall at
       // each window of the grid designs (where their texture puts them), a floor band over
       // the arcade and a cornice lip at the top; one merged mesh per building
@@ -611,7 +636,7 @@ export function buildShops() {
         }
         along(0, yb + 0.06, w, 0.14, 0.12)               // floor band
         along(-0.05, yt + 0.09, w + 0.1, 0.2, 0.22)      // cornice lip
-        if (fi < 6) {
+        if (fi < 6 && showaK < 0) {
           const n = fi < 2 ? 2 : fi < 4 ? 3 : 1, ww = n === 1 ? 512 * 0.7 : 512 / n * 0.62, wh = 192 * (fi % 2 ? 0.45 : 0.55)
           for (let k = 0; yb + k * 6 < yt; k++) for (let f = 0; f < 2; f++) for (let r = 0; r * 8 < w; r++) for (let i = 0; i < n; i++) {
             const cx = (i + 0.5) * 512 / n, py = f * 192 + 192 * 0.22
@@ -662,7 +687,34 @@ export function buildShops() {
       const sp = side < 0
         ? [[sx, y0, z1 - 0.3], [sx, y0, z0 + 0.3], [sx, y0 + 2.7, z0 + 0.3], [sx, y0 + 2.7, z1 - 0.3]]
         : [[sx, y0, z0 + 0.3], [sx, y0, z1 - 0.3], [sx, y0 + 2.7, z1 - 0.3], [sx, y0 + 2.7, z0 + 0.3]]
-      group.add(new THREE.Mesh(quad(...sp, [0, 0, fw, 0, fw, 1, 0, 1]), frontMats[fi2]))
+      // shutters with the shop's name painted on (Showa), the others plain
+      const paintedS = (fi2 === 4 || fi2 === 5) && rnd3() < 0.6
+      const frontM = paintedS ? variant(shutterMats, 6, () => {
+        const m = new THREE.MeshStandardMaterial({ map: paintedShutter(), roughness: 0.5, metalness: 0.3, name: 'shutter' })
+        m.userData.weather = { grime: 0.4, rust: 0.2 }
+        return m
+      }) : fi2 < 4 && rnd3() < 0.45 ? variant(doorMats, 6, () => {   // old glass sliding doors instead of a modern window
+        const t = glassDoorFront()
+        const m = new THREE.MeshStandardMaterial({ map: t, color: 0x3a3028, emissive: 0xffd8a8, emissiveMap: t, emissiveIntensity: 1.3, roughness: 0.2, name: 'shopfront' })
+        m.userData.weather = { grime: 0.4 }
+        return m
+      }) : frontMats[fi2]
+      const fu = paintedS ? Math.max(1, Math.round(fw)) : fw   // (the painted name whole, not cut)
+      group.add(new THREE.Mesh(quad(...sp, [0, 0, fu, 0, fu, 1, 0, 1]), frontM))
+      // 暖簾 hanging in the doorway of some of the open shops
+      if (fi2 < 4 && rnd3() < 0.25) {
+        const nm = variant(norenMats, 7, () => new THREE.MeshStandardMaterial({ map: norenTexture(pick3(NOREN_WORDS)), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.95, name: 'noren' }))
+        const nz = zc + (rnd3() - 0.5) * Math.max(0, z1 - z0 - 3), nx = sx - side * 0.1, nw = 1.9
+        const np = side < 0
+          ? [[nx, y0 + 1.75, nz + nw / 2], [nx, y0 + 1.75, nz - nw / 2], [nx, y0 + 2.65, nz - nw / 2], [nx, y0 + 2.65, nz + nw / 2]]
+          : [[nx, y0 + 1.75, nz - nw / 2], [nx, y0 + 1.75, nz + nw / 2], [nx, y0 + 2.65, nz + nw / 2], [nx, y0 + 2.65, nz - nw / 2]]
+        group.add(new THREE.Mesh(quad(...np), nm))
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, nw + 0.2, 6), frame); rod.rotation.x = Math.PI / 2; rod.position.set(nx, y0 + 2.67, nz); group.add(rod)
+      }
+      // a barber pole beside a shop now and then
+      if (rnd3() < 0.04) barberPole(group, xf - side * 0.3, y0, z0 + 0.45)
+      // a tin bucket or two by the door
+      if (rnd3() < 0.12) bucket(group, xf - side * (0.4 + rnd3() * 0.3), y0, z0 + 0.5 + rnd3() * (z1 - z0 - 1))
       // at dusk the lit shop spills a warm pool of light onto the pavement in front of it
       if (fi2 < 4) pool(xf - side * 0.9, y0, zc, 2.6, z1 - z0 - 0.4, 0.9)
       for (const pz of [z0 + 0.15, z1 - 0.15]) {
@@ -723,7 +775,16 @@ export function buildShops() {
           ? [[xo, yo - 0.6, z1], [xo, yo - 0.6, z0], [xo, yo, z0], [xo, yo, z1]]
           : [[xo, yo - 0.6, z0], [xo, yo - 0.6, z1], [xo, yo, z1], [xo, yo, z0]]
         const rep = (z1 - z0) / 1.0
-        group.add(new THREE.Mesh(quad(...vp, [0, 0, rep, 0, rep, 0.6, 0, 0.6]), am))
+        // (Showa) about half the valances carry the shop's name and an old short phone number
+        if (rnd3() < 0.5) {
+          const vm = variant(valanceMats, 14, () => {
+            const [vb, vf] = pick3([['#efe8d8', '#a8302a'], ['#b84a48', '#f6f0e2'], ['#efe8d8', '#1e3a6a'], ['#2a4a6a', '#f2ece0'], ['#ece4cc', '#2a2a2a']])
+            const m = new THREE.MeshStandardMaterial({ map: valanceTexture(vb, vf), roughness: 0.9, side: THREE.DoubleSide, name: 'arcade' })
+            m.userData.weather = { grime: 0.6, streaks: 0.3 }
+            return m
+          })
+          group.add(new THREE.Mesh(quad(...vp, [0, 0, 1, 0, 1, 1, 0, 1]), vm))
+        } else group.add(new THREE.Mesh(quad(...vp, [0, 0, rep, 0, rep, 0.6, 0, 0.6]), am))
         // pipe frame: posts at the kerb, a front beam, rafters back to the wall
         const postM = postMs[Math.floor(rnd() * postMs.length)]
         // dark-brown posts along the kerb every 2-3 m (photo), rising above the canvas, with a
@@ -758,7 +819,12 @@ export function buildShops() {
         // photo: mostly white boards with black or dark-green lettering, now and then a maroon
         // board with gold lettering
         const [b2, f2] = pick([['#e6e0d2', '#1a1a1a'], ['#e6e0d2', '#1f4a2a'], ['#e6e0d2', '#1a1a1a'], ['#5e3a32', '#e0c890'], ['#e4ddcc', '#1d2a55'], ['#4e6070', '#f0f0ea']])
-        const vm = cached('v' + vt + b2, () => new THREE.MeshStandardMaterial({ map: verticalSignTexture(vt, b2, f2), roughness: 0.6, name: 'vsign' }))
+        // (the start view keeps the boards the photo has; enamel ones further up)
+        // (the board is made either way: its texture draws with rnd(), which lays out the street)
+        const vm0 = cached('v' + vt + b2, () => new THREE.MeshStandardMaterial({ map: verticalSignTexture(vt, b2, f2), roughness: 0.6, name: 'vsign' }))
+        const vm = rnd3() < 0.45 && zc < 470
+          ? variant(enamelMats, 10, () => new THREE.MeshStandardMaterial({ map: enamelSign(pick3(ENAMEL_WORDS)), roughness: 0.35, name: 'vsign' }))
+          : vm0
         const tall = floors >= 3 && rnd() < 0.5, VH = (tall ? 4.4 : 2.6) + rnd() * 0.9, VW = 0.6 + rnd() * 0.4
         const box = new THREE.BoxGeometry(VW, VH, 0.2 + rnd() * 0.1)
         // UVs: the sign texture on both broad faces (±Z), plain edges
@@ -767,6 +833,21 @@ export function buildShops() {
         const sign = new THREE.Mesh(box, vm)
         sign.position.set(xf - side * 0.55, y0 + 4.2 + VH / 2, zc + (rnd() - 0.5) * w * 0.5)
         group.add(sign)
+      }
+      // (Showa) a small enamel 袖看板 low over the arcade, or a lit sign box (glows at dusk)
+      if (rnd3() < (zc > 450 ? 0.1 : 0.3)) {
+        const lit = rnd3() < 0.35
+        const sm2 = lit
+          ? variant(litMats, 7, () => { const t = litBoxTexture(pick3(LIT_WORDS)); return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.5, roughness: 0.4, name: 'showaLit' }) })
+          : variant(enamelMats, 10, () => new THREE.MeshStandardMaterial({ map: enamelSign(pick3(ENAMEL_WORDS)), roughness: 0.35, name: 'vsign' }))
+        const SH = lit ? 1.5 + rnd3() * 0.5 : 1.1 + rnd3() * 0.5, SW = lit ? 0.45 : 0.4
+        const box = new THREE.BoxGeometry(SW, SH, lit ? 0.22 : 0.06)
+        const uv = box.attributes.uv
+        for (let i = 0; i < uv.count; i++) if (i < 16) uv.setXY(i, 0.02, 0.02)
+        const sg = new THREE.Mesh(box, sm2)
+        sg.position.set(xf - side * (0.3 + SW / 2), y0 + 3.75 + SH / 2, z0 + 0.5 + rnd3() * Math.max(0.1, z1 - z0 - 1)); group.add(sg)
+        const brk = new THREE.Mesh(new THREE.BoxGeometry(SW + 0.3, 0.04, 0.04), frame); brk.position.set(xf - side * (0.15 + SW / 2), y0 + 3.75 + SH - 0.05, sg.position.z); group.add(brk)
+        if (lit) pool(xf - side * 1.0, y0, sg.position.z, 2.4, 2.4, 0.35)
       }
       // upper-floor clutter (photo): air-conditioner outdoor units, a downpipe, now and then a
       // balcony with a railing, and a signboard on the roof
