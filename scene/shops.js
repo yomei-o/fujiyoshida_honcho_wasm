@@ -365,7 +365,7 @@ export function buildShops() {
     m.userData.weather = { streaks: 0.5, grime: 0.35 }
     return m
   })
-  const kanbanTrim = [0x4f7a64, 0xd8d0bc, 0x6a3a2c].map((c, k) => paint(c, { rough: 0.7, metal: k === 0 ? 0.3 : 0, name: 'kanbanCornice', weather: { streaks: 0.5, grime: 0.4 } }))
+  const kanbanTrim = [0x6f8c7a, 0xd8d0bc, 0x6a3a2c].map((c, k) => paint(c, { rough: 0.7, metal: k === 0 ? 0.3 : 0, name: 'kanbanCornice', weather: { streaks: 0.5, grime: 0.4 } }))
   const valanceMats = [], shutterMats = [], norenMats = [], enamelMats = [], litMats = [], doorMats = []
   const variant = (list, n, make) => { if (list.length < n) list.push(make()); return list[Math.floor(rnd3() * list.length)] }
   // photo: cream, beige and off-white siding and tiles, some grey, few dark or blue walls

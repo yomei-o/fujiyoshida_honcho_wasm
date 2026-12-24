@@ -8,6 +8,10 @@ import { flagTexture } from './showa.js'
 
 let seed = 31
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+// a second stream for the pole hardware added later, so the poles' spacing and the wires
+// (rnd()) stay where they were
+let seed2 = 7717
+const rnd2 = () => ((seed2 = (seed2 * 16807) % 2147483647) - 1) / 2147483646
 
 function tubeAlong(points, r, mat, radial = 8, segs = 0) {
   const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)))
@@ -105,6 +109,9 @@ function utilityPole(group, x, z, m, H = 11.5) {
       t.position.set(x + out * 0.42, y0 + H - 3.3, z + (k - (n - 1) / 2) * 0.52); group.add(t)
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 6), m.insulator)
       cap.position.set(x + out * 0.42, y0 + H - 2.8, z + (k - (n - 1) / 2) * 0.52); group.add(cap)
+      // its leads up to the cross-arm (photo: thin black wires looping up from each can)
+      const tz = z + (k - (n - 1) / 2) * 0.52
+      group.add(sagWire([x + out * 0.42, y0 + H - 2.7, tz], [x + out * (0.3 + 0.25 * k), y0 + H - 1.3, z], -0.08, 0.008, m.cable))
     }
   } else if (rnd() < 0.5) {
     const sw = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.5, 0.45), m.steel)
@@ -170,6 +177,7 @@ function utilityPole(group, x, z, m, H = 11.5) {
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 1.0), fm); fl.position.set(fx, y0 + 4.38, z); group.add(fl)
     const fl2 = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 1.0), fm); fl2.position.set(fx, y0 + 4.38, z - 0.005); fl2.rotation.y = Math.PI; group.add(fl2)
   }
+  poleHardware(group, x, y0, z, H, out, m)
   // pole step bolts
   for (let hy = 2.2; hy < H - 2; hy += 0.45) {
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 4), m.steel)
@@ -198,6 +206,60 @@ function guardTexture() {
   for (let i = -128; i < 256; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 16, 0); x.lineTo(i + 16 + 64, 128); x.lineTo(i + 64, 128); x.fill() }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2)
   return t
+}
+// The clutter on a Japanese distribution pole (photo: every pole carries some): coils of spare
+// telecom cable hung by the bundle, a riser pipe down the pole, steel bands where the bundles
+// are lashed, the transformers' leads up to the cross-arm, a yellow-and-black pole number
+// plate, now and then a drop-wire bracket with its tangle of service lines.
+function poleHardware(group, x, y0, z, H, out, m) {
+  const bundleY = y0 + H - 3.6
+  // steel bands where the bundles are lashed to the pole
+  for (let k = 0; k < 3; k++) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.05, 10), m.steel)
+    b.position.set(x, bundleY - k * 0.45 + 0.04, z); group.add(b)
+  }
+  // coils of spare cable (one to three loops) hanging off the bundle beside the pole
+  if (rnd2() < 0.55) {
+    const n = 1 + Math.floor(rnd2() * 3), r = 0.22 + rnd2() * 0.18, dz = (rnd2() < 0.5 ? -1 : 1) * (0.5 + rnd2() * 0.8)
+    const cy = bundleY - 0.45 * Math.floor(rnd2() * 2) - r * 0.9
+    for (let k = 0; k < n; k++) {
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(r * (1 - k * 0.06), 0.012, 4, 20), m.cable)
+      loop.position.set(x + out * (0.2 + k * 0.025), cy + k * 0.02, z + dz)
+      loop.rotation.y = Math.PI / 2 + (rnd2() - 0.5) * 0.4; loop.rotation.x = (rnd2() - 0.5) * 0.3
+      group.add(loop)
+    }
+    // the lashing that holds the coil to the bundle
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.12), m.closure)
+    t.position.set(x + out * 0.2, cy + r * 0.95, z + dz); group.add(t)
+  }
+  // a grey riser pipe down the street side of the pole (underground feed)
+  if (rnd2() < 0.35) {
+    const len = H - 4.2, side = rnd2() < 0.5 ? 1 : -1
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len, 6), m.riser)
+    pipe.position.set(x - out * 0.02, y0 + len / 2, z + side * 0.17); group.add(pipe)
+    for (let hy = 1.2; hy < len; hy += 1.6) {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.08), m.steel)
+      c.position.set(x - out * 0.02, y0 + hy, z + side * 0.14); group.add(c)
+    }
+  }
+  // pole number plate (yellow with black, high up so the linemen can read it from the road)
+  if (rnd2() < 0.6) {
+    for (const dz of [1, -1]) {
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.36), m.numberPlate)
+      pl.position.set(x, y0 + H - 5.4 - rnd2() * 0.5, z + dz * 0.13); pl.rotation.y = dz > 0 ? 0 : Math.PI; group.add(pl)
+    }
+  }
+  // drop-wire bracket: a short arm toward the houses with a fan of service lines off it
+  if (rnd2() < 0.4) {
+    const by = bundleY - 1.1 - rnd2() * 0.5
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.05), m.steel)
+    arm.position.set(x - out * 0.4, by, z); group.add(arm)
+    const tip = [x - out * 0.72, by, z]
+    for (let k = 0, n = 2 + Math.floor(rnd2() * 3); k < n; k++) {
+      const zz = z + (rnd2() - 0.5) * 14, bx = -out * (FRONT_X + 0.1)
+      group.add(sagWire(tip, [bx, streetY(zz) + 3.6 + rnd2() * 2, zz], 0.12 + rnd2() * 0.2, 0.005, m.cable))
+    }
+  }
 }
 function sagWire(a, b, sag, r, mat) {
   const pts = []
@@ -295,6 +357,14 @@ export function buildLamps() {
       ['#f6f2e6', '#1a5a2a', '不動産', '駅前通り'], ['#2a4a8a', '#ffffff', '整骨院', 'すぐそこ'], ['#f3d23a', '#a01a1a', '葬祭', '300m先']]
       .map(([bg, fg, n, sub]) => new THREE.MeshStandardMaterial({ map: poleAdTexture(bg, fg, n, sub), roughness: 0.4, name: 'poleAd' })),
     insulator: paint(0x8a8f8c, { rough: 0.3, name: 'insulator' }),
+    riser: paint(0x8e9290, { rough: 0.5, name: 'riserPipe', weather: { grime: 0.4 } }),
+    numberPlate: new THREE.MeshStandardMaterial({ roughness: 0.5, name: 'poleNumber', map: (() => {
+      const c = document.createElement('canvas'); c.width = 32; c.height = 72; const x = c.getContext('2d')
+      x.fillStyle = '#e8c21a'; x.fillRect(0, 0, 32, 72); x.fillStyle = '#1a1a1a'; x.fillRect(0, 0, 32, 6); x.fillRect(0, 66, 32, 6)
+      x.font = 'bold 12px sans-serif'; x.textAlign = 'center'
+      ;['本', '町', '37'].forEach((t, i) => x.fillText(t, 16, 22 + i * 17))
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t
+    })() }),
     closure: paint(0x2a2a2a, { rough: 0.6, name: 'cableClosure' }),
     tag: new THREE.MeshStandardMaterial({ roughness: 0.5, name: 'poleTag', map: (() => {
       const c = document.createElement('canvas'); c.width = 32; c.height = 72; const x = c.getContext('2d')

@@ -39,14 +39,20 @@ export function kanbanFacades() {
   // 0: copper plate in an 網代 (basket-weave) pattern gone green-brown, a raised name panel,
   //    a stepped cornice line and two sash windows
   out.push(canvasTexture(512, 384, (c, w, h) => {
-    for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) {
-      const v = rnd3(), green = rnd3() < 0.62
-      c.fillStyle = green ? `rgb(${70 + v * 30 | 0},${118 + v * 30 | 0},${98 + v * 24 | 0})` : `rgb(${120 + v * 40 | 0},${82 + v * 24 | 0},${52 + v * 16 | 0})`
-      c.fillRect(x, y, 16, 16)
-      c.fillStyle = 'rgba(30,40,30,.35)'
-      if (((x + y) / 16) % 2) for (let k = 3; k < 16; k += 4) c.fillRect(x, y + k, 16, 1)
-      else for (let k = 3; k < 16; k += 4) c.fillRect(x + k, y, 1, 16)
+    // verdigris: a dull grey-green, browner where the rain does not wash it, the weave faint
+    c.fillStyle = '#7f9a88'; c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 60; i++) {
+      const r = 20 + rnd3() * 70, x0 = rnd3() * w, y0 = rnd3() * h, g = c.createRadialGradient(x0, y0, 0, x0, y0, r)
+      const brown = rnd3() < 0.35
+      g.addColorStop(0, brown ? 'rgba(110,86,62,.45)' : 'rgba(150,178,160,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)')
+      c.fillStyle = g; c.fillRect(x0 - r, y0 - r, 2 * r, 2 * r)
     }
+    for (let y = 0; y < h; y += 12) for (let x = 0; x < w; x += 12) {
+      c.fillStyle = `rgba(30,40,34,${0.06 + rnd3() * 0.05})`
+      if (((x + y) / 12) % 2) for (let k = 3; k < 12; k += 4) c.fillRect(x, y + k, 12, 1)
+      else for (let k = 3; k < 12; k += 4) c.fillRect(x + k, y, 1, 12)
+    }
+    for (let i = 0; i < 40; i++) { const x = rnd3() * w; const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(60,70,62,.18)'); g.addColorStop(1, 'rgba(60,70,62,0)'); c.fillStyle = g; c.fillRect(x, 0, 2 + rnd3() * 4, h) }
     c.fillStyle = 'rgba(40,30,20,.5)'; c.fillRect(0, 0, w, 10); c.fillRect(0, 28, w, 4)   // cornice lines
     c.fillStyle = '#d9d2bf'; c.fillRect(100, 52, 312, 92); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(100, 140, 312, 4)
     c.fillStyle = '#2c3a30'; c.font = `bold 66px ${MINCHO}`; c.textAlign = 'center'; c.textBaseline = 'middle'
