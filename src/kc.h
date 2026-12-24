@@ -232,7 +232,7 @@ struct Frame {
   bool taa=true;
   std::vector<float> history,scratch,histW;
   std::vector<uint8_t> dyn,histDyn;            // bit 0: pixel shows a moving part; bit 1: under its moving shadow
-  std::vector<uint8_t> histN;                  // frames averaged into the history (standing still)
+  std::vector<uint8_t> histN;                  // frames averaged into the history (standing still); +64: restarted behind a car
   struct View { Vec3 pos,right,up,back; float fx=1,fy=1,jx=0,jy=0; bool valid=false; } cur,prev;
   unsigned frameNo=0;
   // Post state.

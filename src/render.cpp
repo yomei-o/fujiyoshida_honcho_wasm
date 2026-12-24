@@ -1026,6 +1026,7 @@ static void ambientOcclusion(const View& V,Frame& f) {
 
 // Blend this frame with the previous one, reprojected through the depth buffer.
 static void resolveTemporal(Frame& f) {
+  const uint8_t FRESH=64;   // histN flag: history restarted where a car uncovered the surface
   const int W=f.w,H=f.h;
   size_t n=(size_t)W*H*3;
   if(f.history.size()!=n||!f.prev.valid||f.histW.size()!=(size_t)W*H){
@@ -1079,8 +1080,15 @@ static void resolveTemporal(Frame& f) {
       bool same=!(f.dyn[i]&1);
       // Under a car's moving shadow (now or in the last frame): keep the history, but bound it by
       // this frame's neighbourhood as when walking, or the shadow would trail.
-      bool shadowMoves=((f.dyn[i]|f.histDyn[(size_t)std::min(H-1,(int)(py+.5f))*W+std::min(W-1,(int)(px+.5f))])&2)!=0;
+      const uint8_t hd=f.histDyn[(size_t)std::min(H-1,(int)(py+.5f))*W+std::min(W-1,(int)(px+.5f))];
+      bool shadowMoves=((f.dyn[i]|hd)&2)!=0;
       if(shadowMoves)moving=1;
+      // Uncovered: a car was here in the last frame and has gone. Its history is the car (and its
+      // shadow), not this surface; clamped and kept at .86 it stayed as a striped ghost of the car
+      // that the still-camera weights (up to 31/32, no neighbourhood bound) then held for seconds.
+      // Start a fresh running average there (FRESH), so a single sample taken on an edge does not
+      // linger as it would under the 0.94 floor.
+      if(!(f.dyn[i]&1)&&(hd&1)){keep();newN[i]=1|FRESH;continue;}
       if(same){
         // Any of the 3x3 history pixels around the reprojected point: with the sub-pixel jitter a
         // rail or a wire a pixel wide lands on the neighbour as often as on the nearest pixel, and
@@ -1107,12 +1115,15 @@ static void resolveTemporal(Frame& f) {
       // sixteenth of its contrast each time (never below 0.94, so it settles as fast as before).
       float keepW=.86f;
       if(same){
+        int xr=std::min(W-1,(int)(px+.5f)),yr=std::min(H-1,(int)(py+.5f));
+        const uint8_t hn=f.histN[(size_t)yr*W+xr];
+        const bool fresh=(hn&FRESH)!=0;
+        int n=std::min(31,hn&(FRESH-1));
         if(motion<.2f&&!shadowMoves){
-          int xr=std::min(W-1,(int)(px+.5f)),yr=std::min(H-1,(int)(py+.5f));
-          int n=std::min(31,(int)f.histN[(size_t)yr*W+xr]);
-          keepW=std::max(.94f,n/(n+1.f));
+          keepW=fresh?n/(n+1.f):std::max(.94f,n/(n+1.f));
           newN[i]=(uint8_t)(n+1);
-        }else{keepW=.94f;newN[i]=16;}
+        }else{keepW=fresh?std::min(.94f,n/(n+1.f)):.94f;newN[i]=16;}
+        if(fresh&&n+1<16)newN[i]=(uint8_t)((n+1)|FRESH);
       }
       // Catmull-Rom history fetch: bilinear would soften the picture a
       // little more on every frame while walking.
@@ -1155,6 +1166,7 @@ static void resolveTemporal(Frame& f) {
           // patches blinked between the two colours.
           h=std::clamp(h,hlo[k],hhi[k]);
           float r=hi[k]-lo[k];
+          if(shadowMoves)r=0;   // a car's shadow moving over a still surface: this frame's bound, no slack
           h+=(std::clamp(h,lo[k]-r,hi[k]+r)-h)*moving;
           out[k]=cc[k]+(h-cc[k])*keepW;
         }else{

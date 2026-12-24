@@ -9,6 +9,7 @@
 #include <cmath>
 #include <fstream>
 #include <string>
+#include <cstring>
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
 
@@ -63,8 +64,39 @@ int main(int argc,char** argv) {
   if(getenv("KC_BLOOMT"))post.bloomThr=(float)atof(getenv("KC_BLOOMT"));
   if(getenv("KC_BLOOM"))post.bloom=(float)atof(getenv("KC_BLOOM"));
   int frames=getenv("KC_FRAMES")?atoi(getenv("KC_FRAMES")):24;
+  // CART=t: drive the cars as the page does (scene/cars.js timetable), starting at scene time t,
+  // 1/30 s a frame. NOCARS=1: hide them. Without either they stay at the rest pose.
+  // Each mover belongs to the car whose rest position (z = 300 - 23 i) its clusters sit at.
+  std::vector<int> carOf(scene.movers.size(),-1);
+  {
+    std::vector<double> zs(scene.movers.size(),0);std::vector<int> nz(scene.movers.size(),0);
+    for(const kc::Cluster& cl:scene.clusters)if(cl.mover>=0){zs[cl.mover]+=(cl.bmin.z+cl.bmax.z)*.5;nz[cl.mover]++;}
+    for(size_t m=0;m<carOf.size();m++)if(nz[m]){
+      int i=(int)std::lround((300-zs[m]/nz[m])/23);
+      if(i>=0&&i<6&&std::fabs(300-23*i-zs[m]/nz[m])<4)carOf[m]=i;
+    }
+  }
+  bool driveCars=getenv("CART")!=nullptr,noCars=getenv("NOCARS")!=nullptr;
+  float carT=driveCars?(float)atof(getenv("CART")):0;
+  auto poseCars=[&]{
+    static const float S0[6]={120,610,1000,380,840,1220};
+    for(size_t m=0;m<carOf.size();m++){
+      int i=carOf[m];if(i<0)continue;
+      kc::Mover& M=scene.movers[m];
+      if(noCars){M.visible=false;continue;}
+      if(!driveCars)continue;
+      bool away=i<3;float v=away?9.f:8.5f;
+      float sl=std::fmod(S0[i]+v*carT,1400.f);if(sl<0)sl+=1400;
+      float z=away?620-sl:-640+sl,zr=300-23.f*i;
+      float y=z>600?-50:-z*.04f;
+      float I[12]={1,0,0,0, 0,1,0,y-(-zr*.04f), 0,0,1,z-zr};
+      memcpy(M.m,I,sizeof I);M.visible=true;
+    }
+    if(driveCars)carT+=1/30.f;
+  };
   kc::DrawStats st;
   for(int k=0;k<frames;k++){
+    poseCars();
     st=kc::render(scene,cam,f,12.f);
     kc::post(scene,f,post,1/30.f,12.f+k/30.f);
   }
@@ -86,6 +118,7 @@ int main(int argc,char** argv) {
         float sw=.003f*std::sin(t*1.3f)*swk;
         cam.pos.x+=std::cos(cam0.yaw)*sw;cam.pos.z-=std::sin(cam0.yaw)*sw;cam.pos.y+=breath;
       }
+      poseCars();
       kc::render(scene,cam,f,12.f);kc::post(scene,f,post,1/30.f,12.f+(frames+k)/30.f);
       std::vector<uint8_t> px((size_t)W*H*3);
       for(size_t i=0;i<(size_t)W*H;i++){px[i*3]=f.rgba[i]&255;px[i*3+1]=(f.rgba[i]>>8)&255;px[i*3+2]=(f.rgba[i]>>16)&255;}
