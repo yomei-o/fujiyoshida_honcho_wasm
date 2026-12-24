@@ -147,8 +147,8 @@ void beginScene(Scene& s,int nMovers) {
     s.light.day=true;s.light.giStrength=.8f;s.light.distantGI=.3f;s.light.giDesat=.7f;s.light.giTint={.98f,.98f,1.f};   // deep shade under the arcades (photo)
     s.light.glowHi=0;   // no dusk glow band: the whole mountain in sun
     s.light.distantSunDir=normalize(Vec3(-.85f,.45f,-.3f));   // its east faces lit, the west faces in blue shade (photo)
-    s.light.distantTint={.3f,.33f,.43f};s.light.distantDesat=.75f;s.light.distantSun=1.17f;   // lit faces bright, lee faces blue (photo)   // Fuji a little darker than the sky behind it (photo)
-    s.light.hazeTint={.78f,.86f,1.05f};s.light.hazeDensity=.0000015f;   // winter air: Fuji's lower slopes blue-grey (photo)
+    s.light.distantTint={.35f,.33f,.38f};s.light.distantDesat=.75f;s.light.distantSun=1.17f;   // lit faces bright, lee faces blue (photo)   // Fuji a little darker than the sky behind it (photo)
+    s.light.hazeTint={.86f,.86f,.96f};s.light.hazeDensity=.0000015f;   // winter air: Fuji's lower slopes blue-grey (photo)
   }
   if(const char* e=getenv("KC_GIS2"))s.light.giStrength=(float)atof(e);   // tuning (native)
   s.movers.assign(std::max(0,nMovers),Mover());

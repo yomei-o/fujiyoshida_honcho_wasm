@@ -194,14 +194,14 @@ function colour(x, z, texel) {
   // (photo, morning: the bare slopes a warm mauve-brown in the sun, not slate)
   const rock = [0.15 + 0.04 * cinder + 0.12 * scrub, 0.115 + 0.01 * cinder + 0.03 * scrub, 0.11 - 0.03 * scrub], forest = [0.07, 0.08, 0.065]   // red-brown cinder (photo)   // leafless larch and dark firs in winter: brown-grey
   // below the snow cap (~3,250 m down) the bare slopes go a quiet blue-grey (photo)
-  const rockC = rock.map((v, k) => v + ([0.105, 0.11, 0.13][k] - v) * calm * 0.9)
+  const rockC = rock.map((v, k) => v + ([0.125, 0.108, 0.112][k] - v) * calm * 0.9)   // (photo: a warm mauve-brown under the air, not blue-grey)
   const base = rockC.map((v, k) => v + (forest[k] - v) * tree)
   // 15-20 km of air over the dark forest and rock: a soft grey-blue with a little violet
   // (photo), the autumn larch and scrub showing rust-brown through it low down; the snow
   // keeps its white with blue shadows
   const far = clamp01((-z - 4000) / 9000)
-  const autumn = clamp01((1900 - abs) / 500) * (0.5 + 0.5 * vn(x / 400, z / 400, 7))
-  const air = [0.27 + 0.1 * autumn, 0.29 + 0.02 * autumn, 0.4 - 0.04 * autumn]
+  const autumn = clamp01((2100 - abs) / 500) * (0.5 + 0.5 * vn(x / 400, z / 400, 7))
+  const air = [0.28 + 0.16 * autumn, 0.28 + 0.03 * autumn, 0.37 - 0.07 * autumn]   // (photo: the autumn foothills rust-red through the air)
   const ground = base.map((v, k) => v + (air[k] - v) * far * (0.25 + 0.2 * calm))   // the rest of the air is the renderer's haze
   const tr = trail(x, z, abs, texel) * 0.8
   const out = ground.map((v, k) => (v + ([0.93, 0.94, 0.97][k] - v) * snow) * (snow > 0.6 ? 1 + (detail - 1) * 0.6 : detail))
